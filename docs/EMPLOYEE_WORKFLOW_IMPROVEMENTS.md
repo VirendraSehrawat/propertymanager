@@ -718,9 +718,12 @@ tests in `__tests__/bugSweep.test.ts` (plus `CollectionsTab`, `moveOutChecklist`
 | 12 | UTC "today" in Custom invoice and Monthly; payment day 31 label; changing a tenant's email orphaned their open invoices | local dates; label fix; open invoices move to the new email |
 | — | Day close counted UPI / owner-paid expenses as cash | 4.6 above |
 
-**Open (need a decision):** #1 — carry-forward bills a debt twice: the new invoice's total includes the old
-month's unpaid amount, but the old invoice stays open, so lists, reminders and a later carry-forward count it again,
-and paying the new invoice in full leaves the old one "due". #10 — two payments recorded at the same time on one
+**#1 fixed (option A, 28 Nov 2026):** carry-forward billed a debt twice. Now an invoice's own charges are
+`totalAmount − carryForward`; every sum uses own balances; paying a bill pays the months it carries first, on
+their own invoices, then its own charges (`lib/balance.ts`, `buildCollectionPaymentPlan`, admin approval). Old
+data: `scripts/settleCarriedInvoices.ts`. Tests in `__tests__/carryForwardOnce.test.ts`.
+
+**Open:** #10 — two payments recorded at the same time on one
 invoice (two phones, or one offline) can overwrite each other's `amountPaid`. Not a bug: the per-unit electricity
 rate staying on the unit after a move-out (it is a unit setting).
 

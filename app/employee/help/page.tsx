@@ -214,7 +214,7 @@ export default function EmployeeHelpPage() {
                             <li>After generating, <strong>lastMeterReading</strong> auto-updates so next month works.</li>
                         </ul>
                         <div className="bg-green-50 border border-green-200 rounded-lg p-3 text-green-800 text-xs">
-                            <strong>💡 Carry-forward:</strong> Tenant&apos;s running balance is auto-added/subtracted as a <code>carryForward</code> line.
+                            <strong>💡 Carry-forward:</strong> Earlier unpaid months are shown on the new bill as a <code>carryForward</code> line, but they are still owed on their own invoices. In Collections the bill&apos;s row shows its own balance with <em>&quot;+ ₹X earlier months on this bill&quot;</em>. Recording a payment on it pays the earlier months first (oldest first), then this bill — so <strong>Full</strong> clears everything and nothing is counted twice.
                         </div>
                     </div>
                 </section>

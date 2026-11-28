@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { Invoice, LedgerEntry } from "@/types";
 import { allocatePartialPayment } from "@/lib/allocation";
 import { allocateLumpSum, type PaymentMode } from "@/lib/payments";
+import { asOwnInvoice, ownBalance, ownCharges } from "@/lib/balance";
 
 export interface SettlePaymentSubmit {
     received: number;
@@ -22,6 +23,11 @@ interface SettlePaymentModalProps {
      * is applied to these oldest-first; whatever is left is kept as an advance.
      */
     otherPendingInvoices?: Invoice[];
+    /**
+     * Earlier months this invoice shows as carry-forward (oldest first) and how
+     * much is still owed on them. Paid first, on those invoices (see lib/balance).
+     */
+    carried?: { sources: Invoice[]; cap: number };
     isSubmitting: boolean;
     onCancel: () => void;
     onSubmit: (payload: SettlePaymentSubmit) => void | Promise<void>;
@@ -42,13 +48,19 @@ export function SettlePaymentModal({
     invoice,
     allLedgerEntries = [],
     otherPendingInvoices = [],
+    carried,
     isSubmitting,
     onCancel,
     onSubmit,
 }: SettlePaymentModalProps) {
     const total = Number(invoice.totalAmount || 0);
     const prevPaid = Number(invoice.amountPaid || 0);
-    const remaining = Math.max(0, total - prevPaid);
+    // Own charges only — the carry-forward part is owed on the earlier invoices.
+    const ownTotal = ownCharges(invoice);
+    const ownRemaining = Math.max(0, ownTotal - prevPaid);
+    const carriedCap = carried?.cap || 0;
+    /** What "Full" pays: the earlier months still owed, then this invoice's own charges. */
+    const remaining = ownRemaining + carriedCap;
 
     const [kind, setKind] = useState<"full" | "partial">(prevPaid > 0 ? "partial" : "full");
     const [received, setReceived] = useState<string>(String(remaining));
@@ -58,15 +70,19 @@ export function SettlePaymentModal({
 
     const receivedNum = kind === "full" ? remaining : Math.round(Number(received) || 0);
     const receivedValid = receivedNum > 0;
-    const towardThisInvoice = Math.min(receivedNum, remaining);
+    const towardCarried = Math.min(receivedNum, carriedCap);
+    const towardThisInvoice = Math.min(receivedNum - towardCarried, ownRemaining);
     const extra = Math.max(0, receivedNum - remaining);
-    const otherDue = otherPendingInvoices.reduce((s, i) => s + Math.max(0, Number(i.totalAmount || 0) - Number(i.amountPaid || 0)), 0);
-    // Same waterfall the plan builder uses, so the preview matches what is saved.
-    const extraPreview = extra > 0 ? allocateLumpSum(extra, otherPendingInvoices, invoice.unitId, "rent") : null;
+    const carriedIds = new Set((carried?.sources || []).map((i) => i.id));
+    const others = otherPendingInvoices.filter((i) => !carriedIds.has(i.id));
+    const otherDue = others.reduce((s, i) => s + ownBalance(i), 0);
+    // Same waterfalls the plan builder uses, so the preview matches what is saved.
+    const carriedPreview = towardCarried > 0 ? allocateLumpSum(towardCarried, (carried?.sources || []).map(asOwnInvoice), invoice.unitId, "rent") : null;
+    const extraPreview = extra > 0 ? allocateLumpSum(extra, others.map(asOwnInvoice), invoice.unitId, "rent") : null;
 
     // Rent-first allocation preview (shared helper).
     const preview = allocatePartialPayment(towardThisInvoice, {
-        totalAmount: total,
+        totalAmount: ownTotal,
         amountPaid: prevPaid,
         baseRent: Number(invoice.baseRent || 0),
         electricityCharge: Number(invoice.electricityCharge || 0),
@@ -135,8 +151,22 @@ export function SettlePaymentModal({
                             <div className="mt-2 flex gap-1.5 flex-wrap">
                                 {rentDue > 0 && <button type="button" onClick={() => setReceived(String(rentDue))} className="text-[11px] px-2 py-1 rounded bg-blue-50 border border-blue-200 text-blue-700 font-bold hover:bg-blue-100">Rent only ₹{rentDue.toLocaleString()}</button>}
                                 {elecDue > 0 && <button type="button" onClick={() => setReceived(String(elecDue))} className="text-[11px] px-2 py-1 rounded bg-yellow-50 border border-yellow-200 text-yellow-700 font-bold hover:bg-yellow-100">Elec only ₹{elecDue.toLocaleString()}</button>}
-                                {otherDue > 0 && <button type="button" onClick={() => setReceived(String(remaining + otherDue))} className="text-[11px] px-2 py-1 rounded bg-indigo-50 border border-indigo-200 text-indigo-700 font-bold hover:bg-indigo-100">All {otherPendingInvoices.length + 1} pending ₹{(remaining + otherDue).toLocaleString()}</button>}
+                                {otherDue > 0 && <button type="button" onClick={() => setReceived(String(remaining + otherDue))} className="text-[11px] px-2 py-1 rounded bg-indigo-50 border border-indigo-200 text-indigo-700 font-bold hover:bg-indigo-100">All {others.length + carriedIds.size + 1} pending ₹{(remaining + otherDue).toLocaleString()}</button>}
                             </div>
+                        </div>
+                    )}
+                    {carriedPreview && (
+                        <div className="text-[11px] bg-orange-50 border border-orange-200 rounded-md px-3 py-2 space-y-0.5" data-testid="carried-preview">
+                            <p className="font-bold text-orange-800">First ₹{towardCarried.toLocaleString()} pays the earlier month{carriedPreview.lines.length === 1 ? "" : "s"} on this bill:</p>
+                            {carriedPreview.lines.map((line) => {
+                                const src = carried?.sources.find((i) => i.id === line.invoiceId);
+                                return (
+                                    <div key={line.invoiceId} className="flex justify-between text-orange-900">
+                                        <span>{src?.billingPeriod || line.invoiceId}</span>
+                                        <span className="font-medium">+₹{line.applied.toLocaleString()} {line.fullySettled ? <span className="text-green-700">✓ paid</span> : <span className="text-amber-700">· ₹{line.remaining.toLocaleString()} left</span>}</span>
+                                    </div>
+                                );
+                            })}
                         </div>
                     )}
                     <div className="text-[11px] bg-gray-50 border border-gray-200 rounded-md px-3 py-2 space-y-0.5">
@@ -148,7 +178,7 @@ export function SettlePaymentModal({
                         <div className="text-[11px] bg-indigo-50 border border-indigo-200 rounded-md px-3 py-2 space-y-0.5">
                             <p className="font-bold text-indigo-800">Extra ₹{extra.toLocaleString()} will be applied oldest-first:</p>
                             {extraPreview.lines.map((line) => {
-                                const inv = otherPendingInvoices.find((i) => i.id === line.invoiceId);
+                                const inv = others.find((i) => i.id === line.invoiceId);
                                 return (
                                     <div key={line.invoiceId} className="flex justify-between text-indigo-900">
                                         <span>{inv?.billingPeriod || line.invoiceId}</span>

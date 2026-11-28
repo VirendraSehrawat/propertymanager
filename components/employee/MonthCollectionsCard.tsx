@@ -1,5 +1,6 @@
 "use client";
 
+import { ownCharges } from "@/lib/balance";
 import type { Invoice } from "@/types";
 import { collectedSplit } from "@/lib/allocation";
 
@@ -54,7 +55,8 @@ export function MonthCollectionsCard({
     monthInvoices.forEach((inv) => {
         const rent = Number(inv.baseRent || 0);
         const elec = Number(inv.electricityCharge || 0);
-        const total = Number(inv.totalAmount || 0) || rent + elec;
+        // Billed this month = its own charges; carried earlier months were billed in their own month.
+        const total = ownCharges(inv) || rent + elec;
         const {
             collectedRent: pR,
             collectedElectricity: pE,

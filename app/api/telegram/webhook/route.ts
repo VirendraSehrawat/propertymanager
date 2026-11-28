@@ -15,6 +15,7 @@
  * Auth: verifies the `X-Telegram-Bot-Api-Secret-Token` header.
  */
 
+import { ownBalance } from "@/lib/balance";
 import { NextResponse } from "next/server";
 import {
     collection,
@@ -172,11 +173,9 @@ async function handleStatus(chatId: string) {
     let openCount = 0;
     const lines: string[] = [];
     for (const inv of invSnap.docs) {
-        const d = inv.data() as { status?: string; totalAmount?: number; amountPaid?: number; billingPeriod?: string };
-        if (d.status !== "unpaid" && d.status !== "pending") continue;
-        const total = Number(d.totalAmount || 0);
-        const paid = Number(d.amountPaid || 0);
-        const due = Math.max(0, total - paid);
+        const d = inv.data() as { status?: string; totalAmount?: number; amountPaid?: number; billingPeriod?: string; carryForward?: number };
+        // Own balance per invoice, so a month carried onto a later bill isn't counted twice.
+        const due = ownBalance(d);
         if (due <= 0) continue;
         owed += due;
         openCount++;

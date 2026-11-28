@@ -1,5 +1,6 @@
 "use client";
 
+import { ownBalance } from "@/lib/balance";
 import { useMemo, useState } from "react";
 import { localDateKey } from "@/lib/payments";
 import { collectedSplit, pendingSplit, stripBillingPeriodSuffix } from "@/lib/allocation";
@@ -278,7 +279,7 @@ export function MonthlyOverviewTab({ allUnits, buildings, allInvoices, allExpens
                             <>
                                 <p className="text-sm font-bold text-gray-900">₹{Number(invoice.totalAmount || 0).toLocaleString()}</p>
                                 {group !== "paid" && (
-                                    <p className="text-[10px] font-bold text-red-600">DUE ₹{Math.max(0, Number(invoice.totalAmount || 0) - Number(invoice.amountPaid || 0)).toLocaleString()}</p>
+                                    <p className="text-[10px] font-bold text-red-600">DUE ₹{ownBalance(invoice).toLocaleString()}</p>
                                 )}
                             </>
                         ) : (

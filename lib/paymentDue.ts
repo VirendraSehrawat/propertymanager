@@ -12,6 +12,7 @@
  * Pure and framework-free; dates are local calendar days.
  */
 
+import { ownBalance } from "@/lib/balance";
 import { stripBillingPeriodSuffix } from "@/lib/allocation";
 
 export interface DueInvoice {
@@ -25,6 +26,8 @@ export interface DueInvoice {
     totalAmount?: number;
     amountPaid?: number;
     masterInvoiceId?: string;
+    /** Earlier months shown on this bill; owed on their own invoices (lib/balance). */
+    carryForward?: number;
 }
 
 export interface DueUnit {
@@ -66,8 +69,8 @@ export function isSameTenant(inv: Pick<DueInvoice, "tenantEmail">, unit?: Pick<D
 
 /** Balance still owed on an open (unpaid / part-paid) invoice; 0 otherwise. */
 export function openRemaining(inv: DueInvoice): number {
-    if (inv.status !== "unpaid" && inv.status !== "pending") return 0;
-    return Math.max(0, Number(inv.totalAmount || 0) - Number(inv.amountPaid || 0));
+    // Own balance: a carried month is counted on its own invoice, never twice.
+    return ownBalance(inv);
 }
 
 export type DueBucket = "today" | "overdue" | "week" | "later";

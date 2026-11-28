@@ -1,5 +1,6 @@
 "use client";
 
+import { ownBalance } from "@/lib/balance";
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { useRouter } from "next/navigation";
@@ -705,7 +706,7 @@ export default function EmployeeDashboard() {
                                     const duePending = allInvoices
                                         .filter(inv => inv.unitId === u.id && (inv.status === "unpaid" || inv.status === "pending") && !inv.masterInvoiceId)
                                         .sort((a, b) => new Date(a.billingPeriod || "").getTime() - new Date(b.billingPeriod || "").getTime())[0];
-                                    const due = duePending ? Math.max(0, Number(duePending.totalAmount || 0) - Number(duePending.amountPaid || 0)) : 0;
+                                    const due = duePending ? ownBalance(duePending) : 0;
                                     return (
                                         <div key={u.id} className="px-4 py-3 flex justify-between items-center hover:bg-orange-50 border-b border-gray-100 last:border-0">
                                             <button onClick={() => { openTenantProfile(u); setGlobalSearch(""); }} className="text-left flex-1 min-w-0">

@@ -20,6 +20,7 @@
  */
 
 import { allocatePartialPayment } from "@/lib/allocation";
+import { asOwnInvoice, ownCharges } from "@/lib/balance";
 import { allocateLumpSum, buildTransactionId, localDateKey, type InvoiceLike, type PaymentMode } from "@/lib/payments";
 import { allocateMasterPayment, type MasterAllocationResult } from "@/lib/masterAllocation";
 import type { Invoice, MasterInvoice } from "@/types";
@@ -255,6 +256,14 @@ export function buildSettlePlan(input: SettlePlanInput): PaymentPlan {
 export interface CollectionPaymentPlanInput extends SettlePlanInput {
     /** The unit's OTHER pending invoices (not the selected one, not grouped under a master). */
     otherPending: InflowInvoice[];
+    /**
+     * Earlier open invoices whose debt the selected invoice shows as
+     * carry-forward, oldest first, and how much may go to them (see
+     * `carriedFor` in lib/balance). Paid before the invoice's own charges.
+     */
+    carried?: { sources: InflowInvoice[]; cap: number };
+    /** The selected invoice's carry-forward (part of its `totalAmount`). */
+    carryForward?: number;
 }
 
 /**
@@ -267,39 +276,46 @@ export interface CollectionPaymentPlanInput extends SettlePlanInput {
  * ONE inflow row for the full amount handed over.
  */
 export function buildCollectionPaymentPlan(input: CollectionPaymentPlanInput): PaymentPlan {
-    const { invoice: inv, received, mode } = input;
+    const { received, mode } = input;
+    // The invoice's OWN charges: its carry-forward is the earlier months' debt,
+    // which is paid on those invoices (option A — never counted twice).
+    const inv = { ...input.invoice, totalAmount: ownCharges({ totalAmount: input.invoice.totalAmount, carryForward: input.carryForward }) };
     const remaining = Math.max(0, Number(inv.totalAmount || 0) - Number(inv.amountPaid || 0));
-    if (received <= remaining) return buildSettlePlan(input);
+    const carried = input.carried && input.carried.cap > 0 ? input.carried : null;
+    if (!carried && received <= remaining) return buildSettlePlan({ ...input, invoice: inv });
 
     const now = input.now || new Date().toISOString();
     const reference = (input.reference || "").trim();
     const note = (input.note || "").trim();
     const settledBy = input.settledBy || "employee";
     const category = input.category || "rent";
-    const txnId = buildTransactionId(mode, reference);
+    const txnId = input.transactionIdOverride || buildTransactionId(mode, reference);
+    const poolArgs = { unitId: inv.unitId, category, transactionId: txnId, mode, reference, settledBy, now, tenantEmail: inv.tenantEmail || "", unitNumber: inv.unitNumber || "" };
+    const empty = { invoiceCreates: [], invoicePatches: [], ledgerRows: [] } as PaymentPlan;
 
-    // 1. Clear the selected invoice in full.
-    const head = remaining > 0
-        ? buildSettlePlan({ ...input, received: remaining, now, settledBy, category })
-        : { invoiceCreates: [], invoicePatches: [], ledgerRows: [] } as PaymentPlan;
+    // 0. The earlier months this invoice carries, oldest first.
+    const toCarried = carried ? Math.min(received, carried.cap) : 0;
+    const pre = toCarried > 0
+        ? buildInflowPlan({ ...poolArgs, amount: toCarried, pool: carried!.sources.map(asOwnInvoice) })
+        : empty;
+    const usedCarried = pre.ledgerRows.filter((r) => r.type !== "credit").reduce((s, r) => s + r.amountPaid, 0);
+    let rest = received - usedCarried;
 
-    // 2. Waterfall the excess across the unit's other pending invoices; any
+    // 1. Then the selected invoice's own charges.
+    const toOwn = Math.min(rest, remaining);
+    const head = toOwn > 0
+        ? buildSettlePlan({ ...input, invoice: inv, received: toOwn, now, settledBy, category })
+        : empty;
+    rest -= toOwn;
+
+    // 2. Anything more waterfalls across the tenant's other open invoices; any
     //    leftover becomes a credit row.
-    const tail = buildInflowPlan({
-        amount: received - remaining,
-        pool: input.otherPending.filter((i) => i.id !== inv.id),
-        unitId: inv.unitId,
-        category,
-        transactionId: txnId,
-        mode,
-        reference,
-        settledBy,
-        now,
-        tenantEmail: inv.tenantEmail || "",
-        unitNumber: inv.unitNumber || "",
-    });
+    const usedIds = new Set([inv.id, ...pre.invoicePatches.map((p) => p.invoiceId)]);
+    const tail = rest > 0
+        ? buildInflowPlan({ ...poolArgs, amount: rest, pool: input.otherPending.filter((i) => !usedIds.has(i.id)).map(asOwnInvoice) })
+        : empty;
 
-    const ledgerRows = [...head.ledgerRows, ...tail.ledgerRows].map((r) => ({
+    const ledgerRows = [...pre.ledgerRows.filter((r) => r.type !== "credit"), ...head.ledgerRows, ...tail.ledgerRows].map((r) => ({
         ...r,
         paymentNote: note || null,
         dailyLedgerConsolidated: true,
@@ -331,7 +347,7 @@ export function buildCollectionPaymentPlan(input: CollectionPaymentPlanInput): P
 
     const plan: PaymentPlan = {
         invoiceCreates: [],
-        invoicePatches: [...head.invoicePatches, ...tail.invoicePatches],
+        invoicePatches: [...pre.invoicePatches, ...head.invoicePatches, ...tail.invoicePatches],
         ledgerRows,
         dailyLedgerRow,
     };

@@ -7,6 +7,7 @@
  * fixed `now`. See `docs/EMPLOYEE_WORKFLOW_IMPROVEMENTS.md` §3.2.
  */
 
+import { ownBalance } from "@/lib/balance";
 import { buildMeterRound, type RoundUnit } from "@/lib/meterRound";
 import { daysBetween, invoiceYm, rentDueDate, startOfDay, ymOf } from "@/lib/paymentDue";
 import { followUpStatus, type FollowUp, type FollowUpPayment, type PromiseState } from "@/lib/followUp";
@@ -40,6 +41,7 @@ export interface TodayInvoice {
     totalAmount?: number;
     amountPaid?: number;
     masterInvoiceId?: string;
+    carryForward?: number;
 }
 
 export interface TodayTicket {
@@ -143,9 +145,9 @@ export function buildTodayList(args: {
     const dueByTenant = new Map<string, Due[]>();
     for (const inv of invoices) {
         if (inv.status !== "unpaid" && inv.status !== "pending") continue;
-        const total = Number(inv.totalAmount || 0);
         const paid = Number(inv.amountPaid || 0);
-        const remaining = Math.max(0, total - paid);
+        // Own balance: earlier months carried on this bill are listed on their own invoices.
+        const remaining = ownBalance(inv);
         const ym = invoiceYm(inv);
         if (remaining <= 0 || !ym) continue;
         const unit = inv.unitId ? unitById.get(inv.unitId) : undefined;

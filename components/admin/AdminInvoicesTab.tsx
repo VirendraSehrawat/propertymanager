@@ -4,7 +4,8 @@ import { useState } from "react";
 import { doc, updateDoc, addDoc, collection, getDoc, getDocs, where, query, writeBatch, deleteField } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { carryForwardFromInvoices } from "@/lib/allocation";
-import { buildSettlePlan } from "@/lib/paymentPlan";
+import { buildCollectionPaymentPlan } from "@/lib/paymentPlan";
+import { carriedFor } from "@/lib/balance";
 import { commitPaymentPlan } from "@/lib/commitPaymentPlan";
 import type { Invoice, Unit } from "@/types";
 
@@ -113,11 +114,17 @@ export function AdminInvoicesTab({
                 await updateDoc(doc(db, "invoices", invId), { status: "paid", paidAt: new Date().toISOString() });
                 return;
             }
-            const invoiceAmount = Number(inv.totalAmount || 0);
-            const amountPaid = Number(inv.amountPaid || invoiceAmount);
-            const plan = buildSettlePlan({
-                invoice: inv,
-                received: amountPaid,
+            // The tenant's claim is stored in `amountPaid`; approving it records that
+            // amount as received (not on top of itself). Earlier months this bill
+            // carries are paid first, on their own invoices (carry-forward counted once).
+            const claimed = Number(inv.amountPaid || 0) || Number(inv.totalAmount || 0);
+            const unit = occupiedUnits.find(u => u.id === inv.unitId);
+            const plan = buildCollectionPaymentPlan({
+                invoice: { ...inv, amountPaid: 0 },
+                carryForward: inv.carryForward,
+                carried: carriedFor({ ...inv, status: "unpaid" }, allInvoicesForDashboard, unit),
+                otherPending: [],
+                received: claimed,
                 mode: "upi",
                 transactionIdOverride: inv.transactionId || "",
                 settledBy: "admin",

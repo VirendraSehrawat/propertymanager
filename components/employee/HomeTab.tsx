@@ -1,5 +1,6 @@
 "use client";
 
+import { ownBalance, ownCharges } from "@/lib/balance";
 import { useState } from "react";
 import type { Invoice, Unit, MaintenanceTicket, Expense, LedgerEntry } from "@/types";
 import { MonthCollectionsCard } from "./MonthCollectionsCard";
@@ -133,9 +134,10 @@ export function HomeTab({
     const outstanding = allInvoices
         .filter(inv => isSameBillingPeriod(inv.billingPeriod) && (inv.status === "unpaid" || inv.status === "pending"))
         .map(inv => {
-            const total = Number(inv.totalAmount || 0);
+            // Own charges: a carried earlier month is listed under its own month.
+            const total = ownCharges(inv);
             const paid = Number(inv.amountPaid || 0);
-            const remaining = Math.max(0, total - paid);
+            const remaining = ownBalance(inv);
             return { inv, total, paid, remaining, isPartial: paid > 0 && paid < total, isUnpaid: paid <= 0 && remaining > 0 };
         })
         .filter(x => x.remaining > 0)
@@ -144,7 +146,8 @@ export function HomeTab({
 
     // Recent activity feed
     const activities: { icon: string; text: string; time: number }[] = [];
-    allLedgerEntries.slice(0, 20).forEach(e => activities.push({ icon: "💵", text: `Payment ₹${e.amountPaid} from ${e.unitNumber || "tenant"}`, time: new Date(e.createdAt).getTime() }));
+    // Reallocation rows (scripts/settleCarriedInvoices.ts) move money between invoices; they aren't payments.
+    allLedgerEntries.filter(e => e.type !== "reallocation").slice(0, 20).forEach(e => activities.push({ icon: "💵", text: `Payment ₹${e.amountPaid} from ${e.unitNumber || "tenant"}`, time: new Date(e.createdAt).getTime() }));
     resolvedTickets.slice(0, 10).forEach(t => activities.push({ icon: "✅", text: `Task resolved: ${t.unitNumber} - ${(t.description || "").slice(0, 30)}`, time: new Date(t.resolvedAt || t.createdAt).getTime() }));
     allExpenses.slice(0, 10).forEach(ex => activities.push({ icon: "🧾", text: `Expense: ${ex.description || ex.category || "item"} ₹${ex.amount}`, time: new Date(ex.date || ex.createdAt).getTime() }));
     activities.sort((a, b) => b.time - a.time);

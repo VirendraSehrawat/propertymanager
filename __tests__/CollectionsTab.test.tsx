@@ -188,6 +188,35 @@ describe("CollectionsTab — settle flow", () => {
         expect(notifyPaymentRecorded.mock.calls[0][0]).toMatchObject({ amount: 2000, fully: false });
     });
 
+    it("paying a bill in full also pays the earlier month it carries (option A)", async () => {
+        const user = userEvent.setup();
+        const older: Invoice = {
+            ...invoiceCurrent, id: "inv-older", totalAmount: 5000, baseRent: 5000, electricityCharge: 0, billingPeriod: previousMonth,
+            createdAt: prevMonthDate.toISOString(),
+        };
+        // This month's bill shows the older month as carry-forward: own 6,000 + 5,000 = 11,000.
+        const carrying: Invoice = { ...invoiceCurrent, carryForward: 5000, totalAmount: 11000 };
+        renderTab([carrying, older]);
+
+        // The row shows its own balance and notes the carried month (listed on its own row).
+        expect(screen.getByText("+ ₹5,000 earlier months on this bill")).toBeInTheDocument();
+
+        const settleButtons = screen.getAllByRole("button", { name: /Settle/ });
+        await user.click(settleButtons[settleButtons.length - 1]);
+        await screen.findByText("✓ Record Payment");
+        expect(screen.getByText("101 — " + currentMonth)).toBeInTheDocument();
+        expect(screen.getByTestId("carried-preview")).toHaveTextContent(previousMonth);
+        await user.click(screen.getByRole("button", { name: /Save ₹11,000/ }));
+
+        const patches = batchUpdate.mock.calls.map(c => c[1]);
+        expect(patches).toEqual([
+            expect.objectContaining({ status: "paid", amountPaid: 5000 }),  // the older month, on its own invoice
+            expect.objectContaining({ status: "paid", amountPaid: 6000 }),  // this bill's own charges
+        ]);
+        const daily = batchSet.mock.calls.map(c => c[1] as Record<string, unknown>).find(r => r.direction === "inflow");
+        expect(daily).toMatchObject({ amount: 11000 });
+    });
+
     it("never uses an advance to pay the PREVIOUS tenant's dues on the same unit (bug sweep #4)", async () => {
         const user = userEvent.setup();
         const oldTenants: Invoice = {

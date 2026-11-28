@@ -408,6 +408,7 @@ export function previousMonthLabel(anchorMonth?: string): string {
 export interface CarryForwardItemInput {
     id: string;
     unitId?: string;
+    carryForward?: number;
     tenantEmail?: string;
     status?: string;
     billingPeriod?: string;
@@ -482,7 +483,8 @@ export function carryForwardItems(
             billingPeriod: i.billingPeriod,
             rentDue: Math.max(0, Number(i.baseRent || 0) - Number(i.amountPaid || 0)),
             elecDue: Math.max(0, Number(i.electricityCharge || 0) - Number(i.amountPaid || 0)),
-            totalDue: Math.max(0, Number(i.totalAmount || 0) - Number(i.amountPaid || 0)),
+            // Its own charges only — what IT carried is listed under its own earlier month.
+            totalDue: Math.max(0, Number(i.totalAmount || 0) - Math.max(0, Number(i.carryForward || 0)) - Number(i.amountPaid || 0)),
             baseRent: i.baseRent,
             electricityCharge: i.electricityCharge,
             rentPeriod: i.rentPeriod,

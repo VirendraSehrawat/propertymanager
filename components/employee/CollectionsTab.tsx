@@ -12,6 +12,7 @@ import {
 } from "@/lib/allocation";
 import { buildCollectionPaymentPlan, buildMasterSettlePlan } from "@/lib/paymentPlan";
 import { buildInvoiceEdit } from "@/lib/invoiceEdit";
+import { carriedFor, ownBalance, ownCharges } from "@/lib/balance";
 import { commitPaymentPlan } from "@/lib/commitPaymentPlan";
 import { reuseOrStart, type PendingPayment } from "@/lib/idempotency";
 import { useSubmitGuard } from "@/lib/useSubmitGuard";
@@ -297,6 +298,9 @@ export function CollectionsTab({ allInvoices, occupiedUnits, electricityRate, op
 
     // The unit's other pending invoices — any amount above the selected
     // invoice's balance waterfalls across these (see buildCollectionPaymentPlan).
+    // Earlier months this invoice shows as carry-forward — paid first, on those invoices (option A).
+    const carriedForInvoice = (inv: Invoice) => carriedFor(inv, allInvoices, occupiedUnits.find(u => u.id === inv.unitId));
+
     // Only the SAME tenant's open invoices: an advance from a new tenant must never
     // pay off what the previous tenant left unpaid on the unit.
     const otherPendingFor = (inv: Invoice) => {
@@ -334,6 +338,8 @@ export function CollectionsTab({ allInvoices, occupiedUnits, electricityRate, op
             const pending = reuseOrStart(pendingPayment.current, `${inv.id}|${received}|${mode}|${reference.trim()}|${note.trim()}`, () =>
                 buildCollectionPaymentPlan({
                     invoice: inv,
+                    carryForward: inv.carryForward,
+                    carried: carriedForInvoice(inv),
                     otherPending: otherPendingFor(inv),
                     received,
                     mode,
@@ -643,9 +649,11 @@ export function CollectionsTab({ allInvoices, occupiedUnits, electricityRate, op
                                 const due = dueInfo(inv, rowUnit, today);
                                 const followUp = rowUnit && isSameTenant(inv, rowUnit) ? followUpStatus(rowUnit, allLedgerEntries, today) : null;
                                 const overdue = isOverdue(inv.billingPeriod) || (due !== null && due.daysUntil < 0);
-                                const total = Number(inv.totalAmount || 0);
+                                // Own charges only: earlier months shown on this bill are listed (and owed) on their own rows.
+                                const total = ownCharges(inv);
                                 const paidSoFar = Number(inv.amountPaid || 0);
-                                const remaining = Math.max(0, total - paidSoFar);
+                                const remaining = ownBalance(inv);
+                                const carriedOnBill = carriedForInvoice(inv).cap;
                                 const isPartial = paidSoFar > 0 && paidSoFar < total;
                                 // Self-heal: paid enough but status not flipped (legacy / rounding).
                                 const alreadyCovered = paidSoFar >= total - 0.5 && total > 0;
@@ -694,6 +702,9 @@ export function CollectionsTab({ allInvoices, occupiedUnits, electricityRate, op
                                                     <p className="text-[10px] text-amber-700">Paid ₹{paidSoFar.toLocaleString()} of ₹{total.toLocaleString()}</p>
                                                 ) : (
                                                     <p className="text-[10px] text-gray-400">Rent: {"\u20B9"}{inv.baseRent || 0} | Elec: {"\u20B9"}{inv.electricityCharge || 0}</p>
+                                                )}
+                                                {carriedOnBill > 0 && (
+                                                    <p className="text-[10px] text-orange-700">+ ₹{carriedOnBill.toLocaleString()} earlier months on this bill</p>
                                                 )}
                                             </div>
                                             <div className="flex gap-1.5 flex-wrap justify-end">
@@ -955,6 +966,7 @@ export function CollectionsTab({ allInvoices, occupiedUnits, electricityRate, op
                     invoice={settleInvoice}
                     allLedgerEntries={allLedgerEntries}
                     otherPendingInvoices={otherPendingFor(settleInvoice)}
+                    carried={carriedForInvoice(settleInvoice)}
                     isSubmitting={isSettling === settleInvoice.id}
                     onCancel={() => setSettleInvoice(null)}
                     onSubmit={handleConfirmSettle}

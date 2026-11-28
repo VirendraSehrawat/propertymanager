@@ -115,7 +115,21 @@ default. Historical invoices keep the rate they were generated with.
 
 ### 4a. Carry-forward
 If the tenant has a running balance from previous months, it's automatically
-added (or subtracted) as a `carryForward` line on the invoice.
+added (or subtracted) as a `carryForward` line on the invoice, so the tenant
+sees one figure to pay. Only the **same unit's current tenant** counts.
+
+The debt itself stays on the earlier invoices — it is **counted once** (since
+28 Nov 2026, `lib/balance.ts`):
+- An invoice's **own charges** are `totalAmount − carryForward`. Lists,
+  reminders, Today, Home and Telegram add up each invoice's own balance, so a
+  carried month is never counted twice.
+- **Paying a bill that shows earlier months pays those months first**, on
+  their own invoices (oldest first), then the bill's own charges. *Full* =
+  the earlier months still owed + the bill's own balance. The bill is PAID once
+  its own charges are covered.
+- Bills paid before this change: `scripts/settleCarriedInvoices.ts` (dry run by
+  default) moves the carried part of their payments onto the earlier invoices,
+  with a pair of `reallocation` ledger rows (not cash).
 
 ---
 
@@ -148,7 +162,8 @@ Optional free-text note stored on the invoice — use it for things like
   **unpaid** but shows `Partial` chip; `amountPaid` accumulates the received
   amount.
 - The unpaid balance carries forward into next month's invoice as
-  `carryForward`.
+  `carryForward` (shown on that bill; still owed on the earlier invoice —
+  see 4a).
 - The Home dashboard's **⚠️ Previous Month Balance** card lists every
   tenant still carrying dues from the previous month.
 
