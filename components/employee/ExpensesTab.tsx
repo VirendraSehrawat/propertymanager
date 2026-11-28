@@ -3,15 +3,18 @@
 import { useState } from "react";
 import { doc, updateDoc, addDoc, collection, deleteDoc, deleteField, writeBatch } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import { Modal, askReason, confirmAction, toast } from "@/components/ui";
+import { Modal, ReceiptPicker, askReason, confirmAction, toast } from "@/components/ui";
 import { useUploadWithProgress, UploadProgressBar } from "@/lib/useUpload";
-import { calculateFundSummary, filterExpenses, buildSettlementUpdate, EXPENSE_CATEGORIES, categoryEmoji } from "@/lib/expenses";
-import { buildExpenseWrite, closedDayError, softDeletePatch, todayLocal } from "@/lib/expenseWrite";
+import { calculateFundSummary, filterExpenses, buildSettlementUpdate, EXPENSE_CATEGORIES, categoryEmoji, expenseCategoriesIn, searchExpenses } from "@/lib/expenses";
+import { buildExpenseEdit, buildExpenseWrite, closedDayError, expenseEditError, softDeletePatch, todayLocal } from "@/lib/expenseWrite";
 import type { DayClose } from "@/lib/dayClose";
 import { rememberBuilding, rememberedBuilding } from "@/lib/prefs";
 import type { Allocation, Building, Expense } from "@/types";
 import { useSubmitGuard } from "@/lib/useSubmitGuard";
 import { commitOrQueue, savedMessage } from "@/lib/offlineQueue";
+
+/** Expenses listed at a time; "Show more" adds another page (§4.13). */
+const PAGE_SIZE = 25;
 
 interface ExpensesTabProps {
     allExpenses: Expense[];
@@ -45,6 +48,8 @@ export function ExpensesTab({ allExpenses, allAllocations, buildings, userEmail,
     const [expenseBuilding, setExpenseBuilding] = useState("");
     const [expenseReceipt, setExpenseReceipt] = useState<File | null>(null);
     const [isSubmittingExpense, setIsSubmittingExpense] = useState(false);
+    /** Set while the modal edits an existing expense (§4.9) instead of adding one. */
+    const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
     const submitGuard = useSubmitGuard(); // ignore a double tap on Log Expense (§7.3)
 
     // --- Allocation modal ---
@@ -61,8 +66,45 @@ export function ExpensesTab({ allExpenses, allAllocations, buildings, userEmail,
     const [expenseViewMode, setExpenseViewMode] = useState<"all" | "daily" | "monthly">("all");
     const [expenseSelectedDate, setExpenseSelectedDate] = useState<string>(todayLocal);
     const [expenseSelectedMonth, setExpenseSelectedMonth] = useState<string>(() => todayLocal().slice(0, 7));
+    // Search, filters and paging for the list (§4.13).
+    const [searchQuery, setSearchQuery] = useState("");
+    const [searchBuilding, setSearchBuilding] = useState("");
+    const [searchCategory, setSearchCategory] = useState("");
+    const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+    const resetPaging = () => setVisibleCount(PAGE_SIZE);
+
+    const resetExpenseForm = () => {
+        setEditingExpense(null);
+        setExpenseAmount("");
+        setExpenseDesc("");
+        setExpenseCategory("Maintenance");
+        setExpenseDate("");
+        setExpenseBuilding("");
+        setExpenseReceipt(null);
+    };
+
+    const closeExpenseModal = () => {
+        setIsExpenseModalOpen(false);
+        resetExpenseForm();
+    };
+
+    const openEditExpense = (exp: Expense) => {
+        const blocked = expenseEditError(exp, { amount: Number(exp.amount), description: exp.description || "-", date: exp.date }, dayCloses);
+        if (blocked) { toast.error(blocked); return; }
+        setEditingExpense(exp);
+        setExpenseAmount(String(exp.amount ?? ""));
+        // Old Daily outflows were saved lower-case ("labour"); show the matching list entry when there is one.
+        const known = EXPENSE_CATEGORIES.find((c) => c.value.toLowerCase() === (exp.category || "").toLowerCase());
+        setExpenseCategory(known ? known.value : exp.category || "Other");
+        setExpenseDesc(exp.description || "");
+        setExpenseDate(exp.date || todayLocal());
+        setExpenseBuilding(exp.buildingId || "");
+        setExpenseReceipt(null);
+        setIsExpenseModalOpen(true);
+    };
 
     const openAddExpense = () => {
+        resetExpenseForm();
         setIsExpenseModalOpen(true);
         setExpenseDate(todayLocal());
         const lastBuilding = rememberedBuilding();
@@ -96,10 +138,11 @@ export function ExpensesTab({ allExpenses, allAllocations, buildings, userEmail,
     // pre-minted ids, cross-linked (`expenses.dailyLedgerId` <-> `dailyLedger.expenseId`)
     // so soft-delete cascades across both and a dropped connection never
     // leaves half an expense behind.
-    const handleAddExpense = (e: React.FormEvent) => submitGuard(async () => {
+    const handleSaveExpense = (e: React.FormEvent) => submitGuard(async () => {
         e.preventDefault();
         if (!expenseAmount || !expenseDesc) return;
         const dateStr = expenseDate || todayLocal();
+        if (editingExpense) return saveExpenseEdit(editingExpense, dateStr);
         const closed = closedDayError(dateStr, dayCloses);
         if (closed) { toast.error(closed); return; }
         setIsSubmittingExpense(true);
@@ -128,13 +171,7 @@ export function ExpensesTab({ allExpenses, allAllocations, buildings, userEmail,
             batch.set(ledgerRef, ledger);
             const outcome = await commitOrQueue(batch.commit());
 
-            setIsExpenseModalOpen(false);
-            setExpenseAmount("");
-            setExpenseDesc("");
-            setExpenseCategory("Maintenance");
-            setExpenseDate("");
-            setExpenseBuilding("");
-            setExpenseReceipt(null);
+            closeExpenseModal();
             toast.success(savedMessage(outcome, "Expense logged (also visible in Daily Ledger)."));
         } catch (error) {
             console.error(error);
@@ -143,6 +180,40 @@ export function ExpensesTab({ allExpenses, allAllocations, buildings, userEmail,
             setIsSubmittingExpense(false);
         }
     });
+
+    // Edits the expense and its Daily-ledger mirror in one batch; the old values
+    // are kept in `editHistory` (§4.9). Settled expenses and closed days are refused.
+    const saveExpenseEdit = async (exp: Expense, dateStr: string) => {
+        const input = {
+            amount: Number(expenseAmount),
+            category: expenseCategory,
+            description: expenseDesc,
+            date: dateStr,
+            buildingId: expenseBuilding,
+            buildingName: expenseBuilding ? getBuildingName(expenseBuilding) : "General",
+        };
+        const blocked = expenseEditError(exp, input, dayCloses);
+        if (blocked) { toast.error(blocked); return; }
+        setIsSubmittingExpense(true);
+        try {
+            const receiptUrl = expenseReceipt
+                ? await uploadFile(`expense_receipts/${new Date().getTime()}_${expenseReceipt.name}`, expenseReceipt)
+                : undefined;
+            const edit = buildExpenseEdit(exp, { ...input, receiptUrl }, userEmail, new Date().toISOString());
+            if (!edit) { toast.success("Nothing changed."); closeExpenseModal(); return; }
+            const batch = writeBatch(db);
+            batch.update(doc(db, "expenses", exp.id), edit.expensePatch);
+            if (exp.dailyLedgerId && edit.ledgerPatch) batch.update(doc(db, "dailyLedger", exp.dailyLedgerId), edit.ledgerPatch);
+            const outcome = await commitOrQueue(batch.commit());
+            closeExpenseModal();
+            toast.success(savedMessage(outcome, `Expense updated (${edit.changed.filter((k) => k !== "buildingName").join(", ")}).`));
+        } catch (error) {
+            console.error(error);
+            toast.error("Failed to update expense.");
+        } finally {
+            setIsSubmittingExpense(false);
+        }
+    };
 
     const handleSoftDeleteExpense = async (exp: Expense) => {
         if (exp.deleted) return;
@@ -397,6 +468,29 @@ export function ExpensesTab({ allExpenses, allAllocations, buildings, userEmail,
                         ))}
                     </div>
 
+                    {/* Search and filters (§4.13) */}
+                    <div className="space-y-2">
+                        <input
+                            type="search"
+                            value={searchQuery}
+                            onChange={(e) => { setSearchQuery(e.target.value); resetPaging(); }}
+                            placeholder="🔍 Search description, vendor, amount…"
+                            aria-label="Search expenses"
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
+                        />
+                        <div className="grid grid-cols-2 gap-2">
+                            <select aria-label="Filter by building" value={searchBuilding} onChange={(e) => { setSearchBuilding(e.target.value); resetPaging(); }} className="px-2 py-2 border border-gray-300 rounded-lg text-xs">
+                                <option value="">All buildings</option>
+                                <option value="general">General</option>
+                                {buildings.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+                            </select>
+                            <select aria-label="Filter by category" value={searchCategory} onChange={(e) => { setSearchCategory(e.target.value); resetPaging(); }} className="px-2 py-2 border border-gray-300 rounded-lg text-xs">
+                                <option value="">All categories</option>
+                                {expenseCategoriesIn(allExpenses).map((c) => <option key={c} value={c}>{categoryEmoji(c)} {c}</option>)}
+                            </select>
+                        </div>
+                    </div>
+
                     {/* Category breakdown — only in daily/monthly view */}
                     {expenseViewMode !== "all" && (() => {
                         const scoped = allExpenses.filter((e) => {
@@ -452,19 +546,27 @@ export function ExpensesTab({ allExpenses, allAllocations, buildings, userEmail,
                                 if (expenseViewMode === "monthly") return (d || "").startsWith(expenseSelectedMonth);
                                 return true;
                             });
-                            const filtered = filterExpenses(dateScoped, expenseFilter);
+                            const searching = Boolean(searchQuery.trim() || searchBuilding || searchCategory);
+                            const filtered = searchExpenses(filterExpenses(dateScoped, expenseFilter), { query: searchQuery, buildingId: searchBuilding, category: searchCategory });
                             const scopedTotal = filtered.reduce((s, e) => s + Number(e.amount || 0), 0);
+                            const shown = filtered.slice(0, visibleCount);
                             return filtered.length === 0 ? (
-                                <p className="text-sm text-gray-500 text-center py-6">No {expenseFilter === "all" ? "" : expenseFilter} expenses for this {expenseViewMode === "daily" ? "day" : expenseViewMode === "monthly" ? "month" : "period"}.</p>
+                                <p className="text-sm text-gray-500 text-center py-6">{searching ? "No expenses match your search." : `No ${expenseFilter === "all" ? "" : expenseFilter} expenses for this ${expenseViewMode === "daily" ? "day" : expenseViewMode === "monthly" ? "month" : "period"}.`}</p>
                             ) : (
                                 <>
-                                    {expenseViewMode !== "all" && (
+                                    {searching && (
+                                        <div className="py-2 px-2 bg-amber-50 border border-amber-200 rounded-lg mb-2 flex justify-between items-center">
+                                            <span className="text-xs font-bold text-amber-800">{filtered.length} match{filtered.length === 1 ? "" : "es"}</span>
+                                            <span className="text-sm font-bold text-amber-800">₹{scopedTotal.toLocaleString()}</span>
+                                        </div>
+                                    )}
+                                    {!searching && expenseViewMode !== "all" && (
                                         <div className="py-2 px-2 bg-teal-50 border border-teal-200 rounded-lg mb-2 flex justify-between items-center">
                                             <span className="text-xs font-bold text-teal-800">{filtered.length} entries {expenseViewMode === "daily" ? `on ${new Date(expenseSelectedDate).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}` : `in ${new Date(expenseSelectedMonth + "-01").toLocaleDateString("en-IN", { month: "long", year: "numeric" })}`}</span>
                                             <span className="text-sm font-bold text-teal-800">₹{scopedTotal.toLocaleString()}</span>
                                         </div>
                                     )}
-                                    {filtered.map((exp) => (
+                                    {shown.map((exp) => (
                                         <div key={exp.id} className={`py-3 flex justify-between items-start gap-3 ${exp.settled ? "opacity-70" : ""}`}>
                                             <div>
                                                 <div className="flex items-center gap-2 flex-wrap">
@@ -478,6 +580,7 @@ export function ExpensesTab({ allExpenses, allAllocations, buildings, userEmail,
                                                 <p className={`font-medium text-gray-900 text-sm mt-1 ${exp.settled ? "line-through text-gray-500" : ""}`}>{exp.description}</p>
                                                 <p className="text-[10px] text-gray-500">{exp.buildingName || "General"} · {exp.date || new Date(exp.createdAt).toLocaleDateString()}</p>
                                                 {exp.createdBy && <p className="text-[10px] text-gray-400">by {exp.createdBy}</p>}
+                                                {exp.editedAt && <p className="text-[10px] text-gray-400">✏️ edited {new Date(exp.editedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}{exp.editedBy ? ` by ${exp.editedBy}` : ""}</p>}
                                                 {exp.settled && exp.settledAt && <p className="text-[10px] text-green-600">Settled {new Date(exp.settledAt).toLocaleDateString()}{exp.settledBy ? ` by ${exp.settledBy}` : ""}</p>}
                                             </div>
                                             <div className="text-right shrink-0 flex flex-col items-end gap-2">
@@ -487,11 +590,17 @@ export function ExpensesTab({ allExpenses, allAllocations, buildings, userEmail,
                                                     <button onClick={() => handleToggleExpenseSettled(exp)} className={`text-xs font-bold px-3 min-h-11 rounded-md transition ${exp.settled ? "bg-gray-100 text-gray-600 hover:bg-gray-200" : "bg-green-600 text-white hover:bg-green-700"}`}>
                                                         {exp.settled ? "Undo" : "✓ Settle"}
                                                     </button>
+                                                    {!exp.settled && <button onClick={() => openEditExpense(exp)} title="Edit" aria-label="Edit expense" className="text-xs font-bold px-3 min-h-11 min-w-11 rounded-md bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition">✏️</button>}
                                                     <button onClick={() => handleSoftDeleteExpense(exp)} title="Delete with reason" className="text-xs font-bold px-3 min-h-11 min-w-11 rounded-md bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 transition">🗑</button>
                                                 </div>
                                             </div>
                                         </div>
                                     ))}
+                                    {filtered.length > shown.length && (
+                                        <button type="button" onClick={() => setVisibleCount((n) => n + PAGE_SIZE)} className="w-full py-3 text-xs font-bold text-amber-700 hover:bg-amber-50">
+                                            Show more ({filtered.length - shown.length} left)
+                                        </button>
+                                    )}
                                 </>
                             );
                         })()}
@@ -531,9 +640,10 @@ export function ExpensesTab({ allExpenses, allAllocations, buildings, userEmail,
             </Modal>
 
             {/* Expense modal */}
-            <Modal isOpen={isExpenseModalOpen} onClose={() => setIsExpenseModalOpen(false)}>
-                <h3 className="text-lg font-bold text-gray-800">💰 Log Expense</h3>
-                <form onSubmit={handleAddExpense} className="space-y-3 mt-3">
+            <Modal isOpen={isExpenseModalOpen} onClose={closeExpenseModal}>
+                <h3 className="text-lg font-bold text-gray-800">{editingExpense ? "✏️ Edit Expense" : "💰 Log Expense"}</h3>
+                {editingExpense && <p className="text-xs text-gray-500 mt-1">The Daily ledger entry is updated too, and the old values are kept in the history.</p>}
+                <form onSubmit={handleSaveExpense} className="space-y-3 mt-3">
                     <div>
                         <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Amount (₹) *</label>
                         <input type="number" inputMode="decimal" required min="1" value={expenseAmount} onChange={(e) => setExpenseAmount(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm" placeholder="e.g. 500" />
@@ -542,6 +652,8 @@ export function ExpensesTab({ allExpenses, allAllocations, buildings, userEmail,
                         <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Category</label>
                         <select value={expenseCategory} onChange={(e) => setExpenseCategory(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm">
                             {EXPENSE_CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.emoji} {c.value}</option>)}
+                            {/* Keep an old category that isn't in the list, so editing doesn't silently change it. */}
+                            {!EXPENSE_CATEGORIES.some((c) => c.value === expenseCategory) && <option value={expenseCategory}>{categoryEmoji(expenseCategory)} {expenseCategory}</option>}
                         </select>
                     </div>
                     <div>
@@ -559,14 +671,11 @@ export function ExpensesTab({ allExpenses, allAllocations, buildings, userEmail,
                         <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Date</label>
                         <input type="date" value={expenseDate} onChange={(e) => setExpenseDate(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm" />
                     </div>
-                    <div>
-                        <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Receipt Photo (Optional)</label>
-                        <input type="file" accept="image/*,.pdf" onChange={(e) => setExpenseReceipt(e.target.files?.[0] || null)} className="w-full text-sm text-gray-500" />
-                    </div>
+                    <ReceiptPicker file={expenseReceipt} onChange={setExpenseReceipt} currentUrl={editingExpense?.receiptUrl} />
                     {isUploading && <UploadProgressBar progress={uploadProgress} />}
                     <div className="flex gap-2 pt-2 sticky bottom-0 bg-white pb-1">
-                        <button type="button" onClick={() => setIsExpenseModalOpen(false)} className="flex-1 py-2 border border-gray-300 rounded-md text-sm text-gray-600">Cancel</button>
-                        <button type="submit" disabled={isSubmittingExpense || isUploading} className="flex-1 py-2 bg-amber-600 text-white rounded-md text-sm font-medium hover:bg-amber-700 disabled:bg-amber-400">{isSubmittingExpense ? "Saving..." : "Log Expense"}</button>
+                        <button type="button" onClick={closeExpenseModal} className="flex-1 py-2 border border-gray-300 rounded-md text-sm text-gray-600">Cancel</button>
+                        <button type="submit" disabled={isSubmittingExpense || isUploading} className="flex-1 py-2 bg-amber-600 text-white rounded-md text-sm font-medium hover:bg-amber-700 disabled:bg-amber-400">{isSubmittingExpense ? "Saving..." : editingExpense ? "Save Changes" : "Log Expense"}</button>
                     </div>
                 </form>
             </Modal>

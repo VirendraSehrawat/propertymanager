@@ -114,3 +114,114 @@ export function orphanedExpenseMirrors<R extends MirrorRow>(ledger: R[], expense
         return !exp || exp.deleted === true;
     });
 }
+
+// -----------------------------------------------------------------
+// Editing an expense (§4.9)
+// -----------------------------------------------------------------
+
+/** Fields staff may change on an expense. */
+export interface ExpenseEditInput {
+    amount: number;
+    category: string;
+    description: string;
+    date: string;
+    buildingId: string;
+    buildingName: string;
+    /** New receipt URL; leave undefined to keep the current one. */
+    receiptUrl?: string;
+}
+
+export interface EditableExpense {
+    amount: number;
+    category: string;
+    description: string;
+    date: string;
+    buildingId?: string;
+    buildingName?: string;
+    receiptUrl?: string;
+    settled?: boolean;
+    deleted?: boolean;
+    dailyLedgerId?: string;
+    editHistory?: ExpenseEditRecord[];
+}
+
+/** One entry of `expenses.editHistory`: who changed what, with the old values. */
+export interface ExpenseEditRecord {
+    at: string;
+    by: string;
+    previous: Partial<Record<keyof ExpenseEditInput, string | number>>;
+}
+
+const EDIT_FIELDS: (keyof ExpenseEditInput)[] = ["amount", "category", "description", "date", "buildingId", "buildingName", "receiptUrl"];
+
+/**
+ * Why this edit can't be saved by staff, or null. Settled (approved) expenses
+ * and closed days need an admin; the new date must not be closed either.
+ */
+export function expenseEditError(
+    exp: Pick<EditableExpense, "settled" | "deleted" | "date">,
+    input: Pick<ExpenseEditInput, "amount" | "description" | "date">,
+    closes: Pick<DayClose, "date" | "status">[],
+): string | null {
+    if (exp.deleted) return "This expense was deleted.";
+    if (exp.settled) return "Settled expenses can only be changed by an admin. Undo the settle first if it was a mistake.";
+    if (!Number.isFinite(input.amount) || input.amount <= 0) return "Amount must be more than 0.";
+    if (!input.description.trim()) return "Description is required.";
+    return closedDayError(exp.date, closes) ?? (input.date !== exp.date ? closedDayError(input.date, closes) : null);
+}
+
+/**
+ * Patches for the expense and its `dailyLedger` mirror, or null when nothing
+ * changed. The old values go into `editHistory` so nothing is lost; the
+ * mirror's category stays lower-cased like `buildExpenseWrite`.
+ */
+export function buildExpenseEdit(
+    exp: EditableExpense,
+    input: ExpenseEditInput,
+    by: string,
+    now: string,
+): { expensePatch: Record<string, unknown>; ledgerPatch: Record<string, unknown> | null; changed: (keyof ExpenseEditInput)[] } | null {
+    const next: ExpenseEditInput = {
+        ...input,
+        description: input.description.trim(),
+        buildingName: input.buildingName || "General",
+        receiptUrl: input.receiptUrl ?? exp.receiptUrl,
+    };
+    const before: Record<keyof ExpenseEditInput, string | number | undefined> = {
+        amount: Number(exp.amount),
+        category: exp.category,
+        description: exp.description,
+        date: exp.date,
+        buildingId: exp.buildingId || "",
+        buildingName: exp.buildingName || "General",
+        receiptUrl: exp.receiptUrl,
+    };
+    const changed = EDIT_FIELDS.filter(k => (next[k] ?? "") !== (before[k] ?? ""));
+    if (changed.length === 0) return null;
+
+    const previous: ExpenseEditRecord["previous"] = {};
+    changed.forEach(k => { previous[k] = before[k] ?? ""; });
+    const record: ExpenseEditRecord = { at: now, by, previous };
+
+    const fields = {
+        amount: next.amount,
+        description: next.description,
+        date: next.date,
+        buildingId: next.buildingId,
+        buildingName: next.buildingName,
+        ...(next.receiptUrl ? { receiptUrl: next.receiptUrl } : {}),
+    };
+    return {
+        changed,
+        expensePatch: {
+            ...fields,
+            category: next.category,
+            editedBy: by,
+            editedAt: now,
+            editHistory: [...(exp.editHistory || []), record],
+        },
+        ledgerPatch: exp.dailyLedgerId
+            ? { ...fields, category: (next.category || "other").toLowerCase(), editedBy: by, editedAt: now }
+            : null,
+    };
+}

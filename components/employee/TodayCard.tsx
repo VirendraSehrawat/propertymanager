@@ -14,6 +14,8 @@ interface TodayCardProps {
     remindedUnitIds?: ReadonlySet<string>;
     /** Opens 📞 Log follow-up for a unit (§3.5). */
     onLogFollowUp?: (unitId: string, remaining: number) => void;
+    /** Opens the Checklist tab as a move-out checklist for this unit (§3.8). */
+    onOpenMoveOutChecklist?: (unitId: string) => void;
 }
 
 // At least 44px tall so they are easy to hit on a phone (§6.3).
@@ -24,7 +26,7 @@ const actionBtn = "inline-flex items-center min-h-11 text-xs font-bold px-3 roun
  * round-wide items first, then unit items grouped by building in walking
  * order. Pure presentation — the list itself comes from `buildTodayList`.
  */
-export function TodayCard({ today, onNavigate, onRecordPayment, remindedUnitIds, onLogFollowUp }: TodayCardProps) {
+export function TodayCard({ today, onNavigate, onRecordPayment, remindedUnitIds, onLogFollowUp, onOpenMoveOutChecklist }: TodayCardProps) {
     const renderItem = (item: TodayItem) => {
         if (item.kind === "rent") {
             const reminder = paymentReminderText({
@@ -92,12 +94,12 @@ export function TodayCard({ today, onNavigate, onRecordPayment, remindedUnitIds,
         }
         const when = item.daysLeft < 0 ? `ended ${-item.daysLeft}d ago` : item.daysLeft === 0 ? "ends today" : `ends in ${item.daysLeft}d`;
         return (
-            <button key={item.key} type="button" onClick={() => onNavigate("checklist")} className="w-full text-left px-4 py-2.5 flex justify-between items-center gap-3 hover:bg-pink-50 transition">
+            <button key={item.key} type="button" onClick={() => (onOpenMoveOutChecklist ? onOpenMoveOutChecklist(item.unitId) : onNavigate("checklist"))} className="w-full text-left px-4 py-2.5 flex justify-between items-center gap-3 hover:bg-pink-50 transition">
                 <div className="min-w-0">
                     <p className="font-bold text-gray-900 text-sm">📦 {item.unitNumber} <span className="text-[10px] font-medium text-pink-700">lease {when}</span></p>
                     <p className="text-[11px] text-gray-600 truncate">{item.tenantName || "—"} · {new Date(item.leaseEnd).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</p>
                 </div>
-                <span className="text-[11px] font-bold text-pink-700 shrink-0">📋 Checklist →</span>
+                <span className="text-[11px] font-bold text-pink-700 shrink-0">📋 Move-out checklist →</span>
             </button>
         );
     };

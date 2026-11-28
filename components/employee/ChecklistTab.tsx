@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { addDoc, collection } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useUploadWithProgress, UploadProgressBar } from "@/lib/useUpload";
@@ -13,15 +13,25 @@ interface ChecklistTabProps {
     buildings: Building[];
     allChecklists: Checklist[];
     userEmail: string;
+    /** Open as a move-out checklist for this unit (from a lease ending on Home → Today, §3.8). */
+    initialUnitId?: string;
+    /** Called once the initial unit has been applied, so the parent can clear it. */
+    onInitialConsumed?: () => void;
 }
 
 type RoomRow = { room: string; condition: string; photo: File | null; damages: string };
 
-export function ChecklistTab({ allUnits, occupiedUnits, buildings, allChecklists, userEmail }: ChecklistTabProps) {
+export function ChecklistTab({ allUnits, occupiedUnits, buildings, allChecklists, userEmail, initialUnitId, onInitialConsumed }: ChecklistTabProps) {
     const { uploadFile, uploadProgress, isUploading } = useUploadWithProgress();
 
-    const [checklistType, setChecklistType] = useState<"move-in" | "move-out">("move-in");
-    const [checklistUnit, setChecklistUnit] = useState("");
+    const prefill = initialUnitId && occupiedUnits.some(u => u.id === initialUnitId) ? initialUnitId : "";
+    const [checklistType, setChecklistType] = useState<"move-in" | "move-out">(prefill ? "move-out" : "move-in");
+    const [checklistUnit, setChecklistUnit] = useState(prefill);
+    // Applied once at mount; let the parent forget it so coming back to the tab starts blank.
+    useEffect(() => {
+        if (initialUnitId) onInitialConsumed?.();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
     const [checklistRooms, setChecklistRooms] = useState<RoomRow[]>([{ room: "Living Room", condition: "good", photo: null, damages: "" }]);
     const [checklistNotes, setChecklistNotes] = useState("");
     const [checklistDeduction, setChecklistDeduction] = useState("");

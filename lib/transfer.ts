@@ -113,6 +113,8 @@ export function buildTransferPlan(input: TransferInput): TransferPlan {
             tenantPhone: "",
             moveInDate: "",
             paymentDay: "",
+            leaseStart: "",
+            leaseEnd: "",
             coTenants: [],
         };
     }
@@ -126,6 +128,9 @@ export function buildTransferPlan(input: TransferInput): TransferPlan {
         paymentDay: source.paymentDay || "",
         securityDeposit: source.securityDeposit || "",
         securityDepositDate: source.securityDepositDate || "",
+        // The lease moves with the tenant.
+        leaseStart: source.leaseStart || "",
+        leaseEnd: source.leaseEnd || "",
         // Co-tenants either stay back in the old unit or move with the primary.
         coTenants: keepCoTenantsInSource ? [] : sourceCoTenants,
     };

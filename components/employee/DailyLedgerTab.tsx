@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { collection, doc, updateDoc, writeBatch } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { COL } from "@/lib/collections";
-import { Modal, askReason, toast } from "@/components/ui";
+import { Modal, ReceiptPicker, askReason, toast } from "@/components/ui";
 import { useUploadWithProgress, UploadProgressBar } from "@/lib/useUpload";
 import { localDateKey, splitInflowByMode } from "@/lib/payments";
 import { isDayClosed, type DayClose } from "@/lib/dayClose";
@@ -429,20 +429,8 @@ export function DailyLedgerTab({ entries, buildings, allUnits, currentUserEmail,
                     )}
 
                     <div>
-                        <label className="block text-xs font-bold text-gray-500 uppercase mb-1">📷 Receipt / Bill Image (optional)</label>
-                        <input
-                            type="file"
-                            accept="image/*"
-                            capture="environment"
-                            onChange={(e) => setReceiptFile(e.target.files?.[0] || null)}
-                            className="w-full text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded file:border-0 file:text-xs file:font-bold file:bg-red-50 file:text-red-700 hover:file:bg-red-100"
-                        />
-                        {receiptFile && (
-                            <div className="mt-2 flex items-center gap-2 bg-gray-50 border border-gray-200 rounded p-2">
-                                <span className="text-[10px] text-gray-600 truncate flex-1">📎 {receiptFile.name}</span>
-                                <button type="button" onClick={() => setReceiptFile(null)} className="text-[10px] text-red-600 hover:text-red-800 font-bold">✕ Remove</button>
-                            </div>
-                        )}
+                        {/* Photos only: Daily rows show the receipt as an image thumbnail. */}
+                        <ReceiptPicker file={receiptFile} onChange={setReceiptFile} allowPdf={false} label="📷 Receipt / Bill Image (optional)" />
                         <UploadProgressBar progress={uploadProgress} />
                     </div>
 

@@ -106,6 +106,17 @@ beforeEach(() => {
 // ---- Tests ---------------------------------------------------------------
 
 describe("CollectionsTab — settle flow", () => {
+    it("opens Record Payment straight away for a deep-linked invoice and tells the parent", async () => {
+        const onJumpConsumed = vi.fn();
+        render(
+            <CollectionsTab allInvoices={[invoiceCurrent]} occupiedUnits={[unitA, unitB]} electricityRate={10}
+                openTenantProfile={() => {}} allLedgerEntries={[]} masterInvoices={[]} userEmail="employee@x.com"
+                jumpToInvoiceId="inv-current" onJumpConsumed={onJumpConsumed} />,
+        );
+        expect(await screen.findByText("✓ Record Payment")).toBeInTheDocument();
+        expect(onJumpConsumed).toHaveBeenCalledTimes(1);
+    });
+
     it("opens the Record Payment modal and persists a full settlement", async () => {
         const user = userEvent.setup();
         renderTab([invoiceCurrent]);

@@ -18,12 +18,13 @@ where in the code it applies. Effort is marked **S** (under a day), **M** (a few
 
 ## Progress
 
-*Updated: 31 Oct 2026*
+*Updated: 28 Nov 2026*
 
-**Done (24):** 1.1, 1.2, 1.3, 1.4, 1.6 · 2.1, 2.2, 2.3, 2.4, 2.5 · 3.1–3.5 · 4.4, 4.5 · 6.1–6.4 · 7.1–7.3. Each is marked ✅ in its section with what shipped.
+**Done (27):** 1.1, 1.2, 1.3, 1.4, 1.6 · 2.1, 2.2, 2.3, 2.4, 2.5 · 3.1–3.5 · 4.2, 4.4, 4.5, 4.9, 4.13 · 6.1–6.4 · 7.1–7.3. Each is marked ✅ in its section with what shipped.
+**Partly done:** 3.6 (Today grouped by building), 3.8 (lease ends on Today, final bill after vacating), marked ◐.
 Sections 1 (Collecting money) and 2 (Meter readings and invoicing) are complete except **1.5 Receipts**.
 
-**Next up (open quick wins):** 3.8, 4.2, 4.9, 4.13.
+**Next up:** rest of 3.8 (30-day look-ahead, pro-rated final bill), 4.1, 4.6, 5.1, 5.2.
 
 ---
 
@@ -321,6 +322,24 @@ did it and when; overdue ones show in red. Two entries are built in: **Meter rou
 showing the round's progress and any drafts to generate) and **Close day** (3.3).
 
 ### 3.8 Upcoming move-outs and lease ends — S
+> ◐ **Partly done (16–17 Nov 2026).**
+> - **Lease ends on Home → Today** (`lib/todayList.ts`, `components/employee/TodayCard.tsx`): occupied units whose
+>   `leaseEnd` is within **7 days** (`LEASE_END_DAYS`) or already past show as *"📦 A-101 · lease ends in 3d"* under
+>   their building. Tapping the row (**📋 Move-out checklist →**) opens the Checklist tab as a *move-out* checklist
+>   with that unit already selected (28 Nov 2026).
+> - **Final bill after Remove Tenant** (`components/employee/modals/VacateInvoiceModal.tsx`, rules in
+>   `lib/vacateInvoice.ts`): once the tenant is removed, a dialog offers to **update the unit's latest open invoice**
+>   or **create a new final invoice**, with rent and electricity typed in by hand (*Skip* is allowed). The remove
+>   confirmation shows the deposit, the deduction from the last move-out checklist and the refund due
+>   (`buildVacatePlan`). Tests in `__tests__/vacate.test.tsx`; the steps are in Help and `BUSINESS_RULES.md`.
+>
+> **Still open:**
+> - A **30-day look-ahead** (Today only shows 7 days), plus *notice given* (no field for it yet) and planned transfers.
+> - **Pro-rated rent and final meter reading** in the final bill. Today both amounts are typed by hand; reuse the
+>   transfer invoice maths and the Meter tab's reading checks.
+> - After vacating, **mark the unit ready for the next tenant** (e.g. cleaning → ready), so Units and
+>   Occupancy show which vacant units can be let.
+
 **Problem.** `unit.leaseEnd` is stored but only shown in the admin area. The employee finds out about a
 move-out when the tenant leaves, so the move-out checklist, deposit deduction and final invoice are
 rushed. Move-ins are covered: Assign Tenant now creates the first invoice and records the opening
@@ -394,6 +413,13 @@ fallback emoji appears for Daily outflows.
 - A one-off migration (`scripts/`) maps old values (`labour` → Labour, `repair` → Maintenance, …).
 
 ### 4.2 Receipt photo straight from the camera — S
+> ✅ **Done (28 Nov 2026).** `components/ui/ReceiptPicker.tsx` on the Expenses form and Daily ➖ Outflow:
+> **📷 Take photo** opens the rear camera (`capture="environment"`), **🖼 Choose file** opens the gallery / files
+> (PDF allowed on Expenses), with a thumbnail and ✕ Remove before saving. Every image upload
+> (`useUploadWithProgress`, so also meter, checklist and ticket photos) is shrunk in the browser to 1600 px /
+> JPEG 0.7 when it is a JPEG/PNG/WebP over 300 KB (`lib/imageCompress.ts`); PDFs, HEIC and video go up unchanged,
+> and a failed compression uploads the original. Photos over the 10 MB upload limit now get through.
+> Not done: a required receipt above an amount; the admin Expenses form still has no receipt field.
 **Problem.** The Expenses and Admin forms use a plain file picker (`accept="image/*,.pdf"`), so on a phone
 the employee has to take the photo first and then find it. Photos are uploaded at full size over mobile data.
 
@@ -474,6 +500,12 @@ buttons or a link, and only approved expenses count against the fund. Firestore 
 approving their own large expenses.
 
 ### 4.9 Edit an expense instead of delete + re-add — S
+> ✅ **Done (28 Nov 2026).** ✏️ on unsettled expenses opens the same form pre-filled (amount, category, building,
+> description, date, receipt). One batch updates the expense and its `dailyLedger` mirror; the expense gets
+> `editedBy` / `editedAt` and an `editHistory[]` entry with the old values of the fields that changed, and the
+> row shows *"✏️ edited 28 Nov by …"*. Settled expenses have no ✏️, and closed days (old or new date) are refused.
+> An old category that isn't in the list (e.g. `labour`) is kept unless changed. Rules in `lib/expenseWrite.ts`
+> (`expenseEditError`, `buildExpenseEdit`).
 **Problem.** There is no edit. A wrong amount or category means deleting (with a reason) and typing it
 all again, which also loses the receipt link.
 
@@ -507,6 +539,11 @@ used"* and a warning above 80 % / 100 %. In Monthly, show **Collected − Spent 
 the top spending categories against last month.
 
 ### 4.13 Find expenses quickly — S
+> ✅ **Done (28 Nov 2026).** Search box (every word must match description, category, building, who logged it or
+> date; numbers like *1200* / *₹1,200* match the amount), **building** (incl. *General*) and **category** filters
+> (case-insensitive, so old lower-case Daily categories are found), a *"N matches · ₹total"* line, and 25 rows at
+> a time with **Show more**. Works with the All / Daily / Monthly and Settled filters. Logic in `lib/expenses.ts`
+> (`searchExpenses`). Expenses are still loaded in full — the fund summary needs every settled expense.
 **Problem.** The All view renders every expense ever logged in one scrolling box, with no search. Finding
 *"the tank cleaning in August"* means scrolling.
 
@@ -646,9 +683,9 @@ double tap or retry can't record the same cash twice.
 
 | Phase | Items | Outcome |
 |---|---|---|
-| **Quick wins (1 week)** | ✅ 1.1, ✅ 1.2, ✅ 1.4, ✅ 1.6, ✅ 2.2, ✅ 2.4, ✅ 3.1, ✅ 3.5, 3.8, ✅ 4.4, ✅ 4.5, 4.2, 4.9, 4.13, ✅ 6.3, ✅ 7.3 | Correct numbers, fewer data errors, faster daily use |
+| **Quick wins (1 week)** | ✅ 1.1, ✅ 1.2, ✅ 1.4, ✅ 1.6, ✅ 2.2, ✅ 2.4, ✅ 3.1, ✅ 3.5, ◐ 3.8, ✅ 4.4, ✅ 4.5, ✅ 4.2, ✅ 4.9, ✅ 4.13, ✅ 6.3, ✅ 7.3 | Correct numbers, fewer data errors, faster daily use |
 | **Workflow (2–3 weeks)** | ✅ 1.3, 1.5, ✅ 2.1, ✅ 2.3, 4.1, 4.6, 4.14, ✅ 6.2 | One payment path, fast meter rounds, receipts |
 | **Structure (3–4 weeks)** | ✅ 3.2, ✅ 3.3, 3.6, 3.9, ✅ 6.1, ✅ 7.1, 4.3, 4.7, 4.12 | Today list grouped by building, tracked day close with owner digest, simpler navigation, faster load |
 | **Later** | ✅ 2.5, ✅ 3.4, 3.7, 3.10, 5.x, ✅ 7.2, 4.8, 4.10, 4.11, 4.15 | Routine calendar, ageing review, automation and offline support |
 
-✅ = done. 2.5 and 3.4 were brought forward.
+✅ = done, ◐ = partly done. 2.5 and 3.4 were brought forward.

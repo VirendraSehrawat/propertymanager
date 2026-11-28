@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { doc, getDoc, collection, query, where, onSnapshot, writeBatch, addDoc, updateDoc, arrayUnion, deleteDoc as firestoreDeleteDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import { buildVacatePlan } from "@/lib/vacateInvoice";
 import { useUploadWithProgress, UploadProgressBar } from "@/lib/useUpload";
 import { useAuth } from "@/context/AuthContext";
 
@@ -131,12 +132,15 @@ export default function BuildingUnitsPage() {
 
     const handleAssignTenant = async (e: React.FormEvent) => {
         e.preventDefault(); if (!selectedUnit || !tenantEmail) return;
-        try { await updateDoc(doc(db, "units", selectedUnit.id), { status: "occupied", tenantEmail: tenantEmail.toLowerCase(), tenantName, tenantPhone }); setIsAssignModalOpen(false); setSelectedUnit(null); setTenantEmail(""); setTenantName(""); setTenantPhone(""); } catch (error) { console.error(error); }
+        try { await updateDoc(doc(db, "units", selectedUnit.id), { status: "occupied", tenantEmail: tenantEmail.toLowerCase(), tenantName, tenantPhone, leaseStart: "", leaseEnd: "" }); setIsAssignModalOpen(false); setSelectedUnit(null); setTenantEmail(""); setTenantName(""); setTenantPhone(""); } catch (error) { console.error(error); }
     };
 
     const handleRemoveTenant = async (unitId: string) => {
         if (!window.confirm("Remove this tenant?")) return;
-        try { await updateDoc(doc(db, "units", unitId), { status: "vacant", tenantEmail: "" }); } catch (error) { console.error(error); }
+        // Same plan as the employee dashboard: archive the tenant to history and
+        // clear every tenant field, so nothing (name, deposit, lease) leaks to the next occupant.
+        const { historyEntry, unitUpdate } = buildVacatePlan(units.find(u => u.id === unitId), new Date().toISOString());
+        try { await updateDoc(doc(db, "units", unitId), { tenantHistory: arrayUnion(historyEntry), ...unitUpdate }); } catch (error) { console.error(error); }
     };
 
     const handleDeleteUnit = async (unit: Unit) => {

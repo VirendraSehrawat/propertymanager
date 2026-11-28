@@ -119,3 +119,59 @@ export function buildSettlementUpdate(
         ? { settled: true, settledAt: now, settledBy }
         : { settled: false, settledAt: deleteSentinel, settledBy: deleteSentinel };
 }
+
+// -----------------------------------------------------------------
+// Finding expenses (§4.13)
+// -----------------------------------------------------------------
+
+export interface ExpenseSearch {
+    /** Free text: every word must match description, category, building, who logged it, date or amount. */
+    query?: string;
+    /** "" = all buildings, "general" = not tied to a building, else a building id. */
+    buildingId?: string;
+    /** "" = all; compared case-insensitively so old lower-case Daily categories match too. */
+    category?: string;
+}
+
+export interface SearchableExpense {
+    amount: number | string;
+    description?: string;
+    category?: string;
+    buildingId?: string;
+    buildingName?: string;
+    createdBy?: string;
+    date?: string;
+}
+
+const norm = (s: unknown) => String(s ?? "").toLowerCase();
+/** "₹1,200" / "1200.00" → 1200; null when the word isn't a number. */
+const asAmount = (word: string): number | null => {
+    const cleaned = word.replace(/[₹,]/g, "").replace(/^rs\.?/i, "");
+    return /^\d+(\.\d+)?$/.test(cleaned) ? Number(cleaned) : null;
+};
+
+export function searchExpenses<T extends SearchableExpense>(expenses: T[], search: ExpenseSearch): T[] {
+    const words = norm(search.query).split(/\s+/).filter(Boolean);
+    const category = norm(search.category);
+    return expenses.filter(e => {
+        if (search.buildingId === "general" ? Boolean(e.buildingId) : search.buildingId && e.buildingId !== search.buildingId) return false;
+        if (category && norm(e.category) !== category) return false;
+        if (words.length === 0) return true;
+        const haystack = [e.description, e.category, e.buildingName || "General", e.createdBy, e.date].map(norm).join(" ");
+        return words.every(w => {
+            const n = asAmount(w);
+            if (n !== null && Number(e.amount) === n) return true;
+            return haystack.includes(w);
+        });
+    });
+}
+
+/** Distinct categories present in the list (case-insensitive), for the filter dropdown. */
+export function expenseCategoriesIn(expenses: { category?: string }[]): string[] {
+    const seen = new Map<string, string>();
+    for (const e of expenses) {
+        const c = (e.category || "").trim();
+        if (c && !seen.has(c.toLowerCase())) seen.set(c.toLowerCase(), c);
+    }
+    return [...seen.values()].sort((a, b) => a.localeCompare(b));
+}

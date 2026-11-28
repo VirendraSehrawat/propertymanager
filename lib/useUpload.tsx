@@ -2,6 +2,7 @@
 
 import { useState, useCallback } from "react";
 import { auth } from "@/lib/firebase";
+import { compressImage } from "@/lib/imageCompress";
 
 export function useUploadWithProgress() {
     const [uploadProgress, setUploadProgress] = useState<number>(0);
@@ -9,12 +10,15 @@ export function useUploadWithProgress() {
     /** Multi-file counter: { current, total }. Zeroed when not batch-uploading. */
     const [uploadCount, setUploadCount] = useState<{ current: number; total: number }>({ current: 0, total: 0 });
 
-    const uploadFile = useCallback(async (path: string, file: File): Promise<string> => {
+    const uploadFile = useCallback(async (path: string, original: File): Promise<string> => {
         setIsUploading(true);
         setUploadProgress(0);
         setUploadProgress(10);
 
         try {
+            // Phone photos are shrunk to ~1600 px JPEG first (§4.2); PDFs, videos
+            // and small images go up unchanged.
+            const file = await compressImage(original);
             const formData = new FormData();
             formData.append("path", path);
             formData.append("file", file);

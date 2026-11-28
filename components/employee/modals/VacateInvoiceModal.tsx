@@ -1,12 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { doc, setDoc, updateDoc } from "firebase/firestore";
+import { deleteField, doc, setDoc, updateDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { COL } from "@/lib/collections";
 import { Modal, toast } from "@/components/ui";
 import type { Invoice } from "@/types";
-import { applyVacateAmounts, buildVacateInvoice, vacateAmountErrors } from "@/lib/vacateInvoice";
+import { applyVacateAmounts, buildVacateInvoice, vacateAmountErrors, vacateCandidates, vacateUpdate } from "@/lib/vacateInvoice";
 import { notifyInvoiceCreated } from "@/lib/notify";
 
 export interface VacatedUnit {
@@ -33,9 +33,7 @@ export function VacateInvoiceModal({ vacated, invoices, onClose }: Props) {
 }
 
 function VacateForm({ vacated, invoices, onClose }: Props & { vacated: VacatedUnit }) {
-    const open = invoices
-        .filter(i => i.unitId === vacated.id && (i.status === "unpaid" || i.status === "pending"))
-        .sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
+    const open = vacateCandidates(invoices, vacated);
     const [targetId, setTargetId] = useState(open[0]?.id || "new");
     const target = open.find(i => i.id === targetId);
     const [rent, setRent] = useState(String(target ? target.baseRent ?? 0 : vacated.baseRent || 0));
@@ -43,7 +41,8 @@ function VacateForm({ vacated, invoices, onClose }: Props & { vacated: VacatedUn
     const [isSaving, setIsSaving] = useState(false);
 
     const amounts = { rent: Number(rent), electricity: Number(elec) };
-    const errors = vacateAmountErrors(amounts);
+    const update = target ? vacateUpdate(target, amounts) : null;
+    const errors = [...vacateAmountErrors(amounts), ...(update?.kind === "blocked" ? [update.reason] : [])];
 
     const pick = (id: string) => {
         setTargetId(id);
@@ -57,11 +56,11 @@ function VacateForm({ vacated, invoices, onClose }: Props & { vacated: VacatedUn
         if (errors.length > 0) return;
         setIsSaving(true);
         try {
-            if (target) {
-                const patch = applyVacateAmounts(target, amounts);
-                await updateDoc(doc(db, COL.invoices, target.id), patch);
-                toast.success(`Invoice updated: ₹${patch.totalAmount.toLocaleString()} for ${vacated.unitNumber}.`);
-            } else {
+            if (target && update?.kind === "update") {
+                const { patch, clearPaidAt } = update;
+                await updateDoc(doc(db, COL.invoices, target.id), { ...patch, ...(clearPaidAt ? { paidAt: deleteField() } : {}) });
+                toast.success(`Invoice updated: ₹${patch.totalAmount.toLocaleString()} for ${vacated.unitNumber}${patch.status === "paid" ? " (already fully paid)" : ""}.`);
+            } else if (!target) {
                 const inv = buildVacateInvoice({ unitId: vacated.id, unitNumber: vacated.unitNumber, tenantEmail: vacated.tenantEmail, amounts });
                 await setDoc(doc(db, COL.invoices, inv.invoiceId), inv.fields);
                 notifyInvoiceCreated(inv.invoiceId);
@@ -84,7 +83,7 @@ function VacateForm({ vacated, invoices, onClose }: Props & { vacated: VacatedUn
             <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Invoice</label>
                 <select value={targetId} onChange={e => pick(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
-                    {open.map(i => <option key={i.id} value={i.id}>Update: {i.billingPeriod} (₹{i.totalAmount.toLocaleString()})</option>)}
+                    {open.map(i => <option key={i.id} value={i.id}>Update: {i.billingPeriod} (₹{i.totalAmount.toLocaleString()}{i.amountPaid ? `, ₹${i.amountPaid.toLocaleString()} paid` : ""})</option>)}
                     <option value="new">Create new final invoice</option>
                 </select>
             </div>

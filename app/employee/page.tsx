@@ -109,6 +109,8 @@ export default function EmployeeDashboard() {
     const [isAssigning, setIsAssigning] = useState(false);
     // "⚡ Enter meter" from the Monthly overview opens the Meter tab on that unit + month.
     const [meterJump, setMeterJump] = useState<{ unitId: string; billingMonth: string } | null>(null);
+    /** Unit to open the Checklist tab on as a move-out checklist (lease ending on Today, §3.8). */
+    const [moveOutChecklistUnit, setMoveOutChecklistUnit] = useState("");
     const [isEditUnitModalOpen, setIsEditUnitModalOpen] = useState(false);
     const [editUnit, setEditUnit] = useState<Unit | null>(null);
     const [editUnitNumber, setEditUnitNumber] = useState("");
@@ -372,10 +374,13 @@ export default function EmployeeDashboard() {
                     tenantPhone: assignPhone,
                     moveInDate,
                     lastMeterReading: openingReading,
+                    // A new tenant starts without a lease end; never inherit the previous tenant's.
+                    leaseStart: "",
+                    leaseEnd: "",
                     ...(assignPaymentDay ? { paymentDay: Number(assignPaymentDay) } : {}),
                     ...(assignSecurityDeposit ? { securityDeposit: Number(assignSecurityDeposit), securityDepositDate: new Date().toISOString() } : {})
                 }
-                : { status: "occupied", tenantEmail, tenantName: source?.tenantName || "", tenantPhone: source?.tenantPhone || "", moveInDate, lastMeterReading: openingReading });
+                : { status: "occupied", tenantEmail, tenantName: source?.tenantName || "", tenantPhone: source?.tenantPhone || "", moveInDate, lastMeterReading: openingReading, leaseStart: source?.leaseStart || "", leaseEnd: source?.leaseEnd || "" });
 
             const firstInvoice = assignFirstInvoice
                 ? buildMoveInInvoice({ unit: assignUnit, tenantEmail, moveInDate: assignMoveInDate, paymentDay: assignEffectivePaymentDay, openingReading })
@@ -428,7 +433,9 @@ export default function EmployeeDashboard() {
                 tenantName: unit?.tenantName || "",
                 baseRent: Number(unit?.baseRent || 0),
             });
-            const unpaidForUnit = allInvoices.filter(inv => inv.unitId === unitId && (inv.status === "unpaid" || inv.status === "pending"));
+            const leaver = (unit?.tenantEmail || "").toLowerCase();
+            const unpaidForUnit = allInvoices.filter(inv => inv.unitId === unitId && (inv.status === "unpaid" || inv.status === "pending")
+                && (!leaver || !inv.tenantEmail || inv.tenantEmail.toLowerCase() === leaver));
             const unpaidNote = unpaidForUnit.length > 0
                 ? `\n\n⚠️ ${unpaidForUnit.length} unpaid invoice(s) still open for this unit — settle or write them off before billing the new tenant.`
                 : `\n\n📄 Reminder: generate a final/prorated invoice for the move-out if needed, and a fresh invoice once the next tenant moves in.`;
@@ -715,6 +722,7 @@ export default function EmployeeDashboard() {
                         buildings={buildings}
                         remindedUnitIds={remindedUnitIds}
                         currentUserEmail={user?.email || ""}
+                        onOpenMoveOutChecklist={(unitId) => { setMoveOutChecklistUnit(unitId); setActiveTab("checklist"); }}
                     />
                 )}
 
@@ -822,7 +830,7 @@ export default function EmployeeDashboard() {
 
                 {/* CHECKLIST TAB */}
                 {activeTab === "checklist" && (
-                    <ChecklistTab allUnits={allUnits} occupiedUnits={occupiedUnits} buildings={buildings} allChecklists={allChecklists} userEmail={user?.email || ""} />
+                    <ChecklistTab allUnits={allUnits} occupiedUnits={occupiedUnits} buildings={buildings} allChecklists={allChecklists} userEmail={user?.email || ""} initialUnitId={moveOutChecklistUnit} onInitialConsumed={() => setMoveOutChecklistUnit("")} />
                 )}
 
                 {activeTab === "expenses" && (

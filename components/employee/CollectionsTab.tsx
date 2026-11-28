@@ -282,11 +282,16 @@ export function CollectionsTab({ allInvoices, occupiedUnits, electricityRate, op
     // Jump-to-invoice: Home page's global tenant search can deep-link straight
     // into "Record Payment" for a specific invoice, bypassing the Pending
     // Invoices list/scroll entirely.
-    useEffect(() => {
-        if (!jumpToInvoiceId) return;
-        const inv = allInvoices.find(i => i.id === jumpToInvoiceId);
+    // Opening the modal is derived during render (not in an effect) so it shows
+    // on the first paint; the parent is told afterwards so it can clear the id.
+    const [handledJump, setHandledJump] = useState("");
+    if (jumpToInvoiceId !== handledJump) {
+        setHandledJump(jumpToInvoiceId);
+        const inv = jumpToInvoiceId ? allInvoices.find(i => i.id === jumpToInvoiceId) : undefined;
         if (inv) setSettleInvoice(inv);
-        onJumpConsumed?.();
+    }
+    useEffect(() => {
+        if (jumpToInvoiceId) onJumpConsumed?.();
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [jumpToInvoiceId]);
 

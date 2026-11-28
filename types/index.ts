@@ -283,6 +283,10 @@ export interface Expense {
     /** When an admin logs an expense, it's mirrored to dailyLedger and this
      * field cross-links the two documents so soft-delete can cascade. */
     dailyLedgerId?: string;
+    /** Last edit (§4.9); earlier values are kept in `editHistory`. */
+    editedBy?: string;
+    editedAt?: string;
+    editHistory?: { at: string; by: string; previous: Record<string, string | number> }[];
 }
 
 export interface Allocation {

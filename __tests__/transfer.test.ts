@@ -43,6 +43,12 @@ const BASE_INPUT = {
 describe("buildTransferPlan — no co-tenants (legacy behaviour)", () => {
     const source = makeUnit();
 
+    it("moves the lease with the tenant and clears it on the old unit", () => {
+        const plan = buildTransferPlan({ ...BASE_INPUT, source: makeUnit({ leaseStart: "2026-01-15", leaseEnd: "2026-12-31" }), coTenantsStay: false });
+        expect(plan.sourceUpdate).toMatchObject({ leaseStart: "", leaseEnd: "" });
+        expect(plan.destUpdate).toMatchObject({ leaseStart: "2026-01-15", leaseEnd: "2026-12-31" });
+    });
+
     it("source becomes vacant and is cleared", () => {
         const plan = buildTransferPlan({ ...BASE_INPUT, source, coTenantsStay: false });
         expect(plan.keepCoTenantsInSource).toBe(false);

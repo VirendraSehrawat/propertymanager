@@ -37,6 +37,8 @@ interface HomeTabProps {
     remindedUnitIds?: ReadonlySet<string>;
     /** Staff email, recorded on follow-ups. */
     currentUserEmail?: string;
+    /** Opens the Checklist tab as a move-out checklist for a unit (lease ending, §3.8). */
+    onOpenMoveOutChecklist?: (unitId: string) => void;
 }
 
 /**
@@ -68,6 +70,7 @@ export function HomeTab({
     buildings = [],
     remindedUnitIds,
     currentUserEmail = "",
+    onOpenMoveOutChecklist,
 }: HomeTabProps) {
     const [followUp, setFollowUp] = useState<{ unitId: string; remaining: number } | null>(null);
     const pendingInvoices = allInvoices.filter(inv => inv.status === "unpaid" || inv.status === "pending");
@@ -156,6 +159,7 @@ export function HomeTab({
             <TodayCard
                 today={today}
                 onNavigate={onNavigate}
+                onOpenMoveOutChecklist={onOpenMoveOutChecklist}
                 onRecordPayment={onRecordPayment}
                 remindedUnitIds={remindedUnitIds}
                 onLogFollowUp={(unitId, remaining) => setFollowUp({ unitId, remaining })}

@@ -156,3 +156,109 @@ describe("Admin Expenses tab", () => {
         ]);
     });
 });
+
+describe("Employee Expenses tab — edit (§4.9)", () => {
+    it("edits the expense and its Daily mirror in one batch, keeping the old values", async () => {
+        const user = userEvent.setup();
+        render(<ExpensesTab allExpenses={[exp("a", 300)]} allAllocations={[]} buildings={[]} userEmail="e@x.com" />);
+        await user.click(screen.getByRole("button", { name: "Edit expense" }));
+        expect(screen.getByText("✏️ Edit Expense")).toBeInTheDocument();
+        const amount = screen.getByPlaceholderText("e.g. 500");
+        expect(amount).toHaveValue(300);
+        await user.clear(amount);
+        await user.type(amount, "350");
+        await user.click(screen.getByRole("button", { name: "Save Changes" }));
+
+        expect(batches).toHaveLength(1);
+        expect(batches[0]).toEqual([
+            expect.objectContaining({ op: "update", ref: { col: "expenses", id: "a" }, data: expect.objectContaining({
+                amount: 350, editedBy: "e@x.com",
+                editHistory: [expect.objectContaining({ by: "e@x.com", previous: { amount: 300 } })],
+            }) }),
+            expect.objectContaining({ op: "update", ref: { col: "dailyLedger", id: "L-a" }, data: expect.objectContaining({ amount: 350, category: "plumbing" }) }),
+        ]);
+    });
+
+    it("saves nothing when nothing changed", async () => {
+        const user = userEvent.setup();
+        render(<ExpensesTab allExpenses={[exp("a", 300)]} allAllocations={[]} buildings={[]} userEmail="e@x.com" />);
+        await user.click(screen.getByRole("button", { name: "Edit expense" }));
+        await user.click(screen.getByRole("button", { name: "Save Changes" }));
+        expect(batches).toHaveLength(0);
+    });
+
+    it("keeps an old lower-case category instead of changing it", async () => {
+        const user = userEvent.setup();
+        render(<ExpensesTab allExpenses={[exp("a", 300, { category: "labour" })]} allAllocations={[]} buildings={[]} userEmail="e@x.com" />);
+        await user.click(screen.getByRole("button", { name: "Edit expense" }));
+        await user.type(screen.getByPlaceholderText("What was the expense for?"), " (2 days)");
+        await user.click(screen.getByRole("button", { name: "Save Changes" }));
+        const patch = batches[0][0].data;
+        expect(patch.category).toBe("labour");
+        expect(patch.editHistory).toEqual([expect.objectContaining({ previous: { description: "Job a" } })]);
+    });
+
+    it("offers no edit on settled expenses and refuses closed days", async () => {
+        const user = userEvent.setup();
+        const { unmount } = render(<ExpensesTab allExpenses={[exp("s", 300, { settled: true })]} allAllocations={[]} buildings={[]} userEmail="e@x.com" />);
+        expect(screen.queryByRole("button", { name: "Edit expense" })).toBeNull();
+        unmount();
+
+        render(<ExpensesTab allExpenses={[exp("a", 300)]} allAllocations={[]} buildings={[]} userEmail="e@x.com" dayCloses={[{ date: today, status: "closed" }] as DayClose[]} />);
+        await user.click(screen.getByRole("button", { name: "Edit expense" }));
+        expect(screen.queryByText("✏️ Edit Expense")).toBeNull();
+        expect(window.alert).toHaveBeenCalledWith(expect.stringMatching(/is closed/));
+    });
+});
+
+describe("Employee Expenses tab — find expenses (§4.13)", () => {
+    it("searches by text or amount and filters by building", async () => {
+        const user = userEvent.setup();
+        const list = [
+            exp("a", 1200, { description: "Tank cleaning", buildingId: "b1", buildingName: "Block A" }),
+            exp("b", 450, { description: "Tap washer", buildingId: "b2", buildingName: "Block B" }),
+        ];
+        render(<ExpensesTab allExpenses={list} allAllocations={[]} buildings={[{ id: "b1", name: "Block A" }, { id: "b2", name: "Block B" }] as never} userEmail="e@x.com" />);
+        await user.type(screen.getByLabelText("Search expenses"), "tank");
+        expect(screen.getByText("Tank cleaning")).toBeInTheDocument();
+        expect(screen.queryByText("Tap washer")).toBeNull();
+        expect(screen.getByText("1 match")).toBeInTheDocument();
+
+        await user.clear(screen.getByLabelText("Search expenses"));
+        await user.type(screen.getByLabelText("Search expenses"), "450");
+        expect(screen.getByText("Tap washer")).toBeInTheDocument();
+        expect(screen.queryByText("Tank cleaning")).toBeNull();
+
+        await user.clear(screen.getByLabelText("Search expenses"));
+        await user.selectOptions(screen.getByLabelText("Filter by building"), "b1");
+        expect(screen.getByText("Tank cleaning")).toBeInTheDocument();
+        expect(screen.queryByText("Tap washer")).toBeNull();
+    });
+
+    it("shows 25 at a time with Show more", async () => {
+        const user = userEvent.setup();
+        const many = Array.from({ length: 30 }, (_, i) => exp(`e${i}`, 100 + i));
+        render(<ExpensesTab allExpenses={many} allAllocations={[]} buildings={[]} userEmail="e@x.com" />);
+        expect(screen.getAllByRole("button", { name: "Edit expense" })).toHaveLength(25);
+        await user.click(screen.getByRole("button", { name: "Show more (5 left)" }));
+        expect(screen.getAllByRole("button", { name: "Edit expense" })).toHaveLength(30);
+        expect(screen.queryByRole("button", { name: /Show more/ })).toBeNull();
+    });
+});
+
+describe("Receipt picker (§4.2)", () => {
+    it("offers the rear camera and a file picker, and previews the pick", async () => {
+        const user = userEvent.setup();
+        render(<ExpensesTab allExpenses={[]} allAllocations={[]} buildings={[]} userEmail="e@x.com" />);
+        await user.click(screen.getByRole("button", { name: "+ Add" }));
+        const camera = screen.getByTestId("receipt-camera");
+        expect(camera).toHaveAttribute("capture", "environment");
+        expect(camera).toHaveAttribute("accept", "image/*");
+        expect(screen.getByTestId("receipt-file").getAttribute("accept")).toContain(".pdf");
+
+        await user.upload(screen.getByTestId("receipt-file"), new File(["%PDF"], "bill.pdf", { type: "application/pdf" }));
+        expect(screen.getByText("bill.pdf")).toBeInTheDocument();
+        await user.click(screen.getByRole("button", { name: "✕ Remove" }));
+        expect(screen.queryByText("bill.pdf")).toBeNull();
+    });
+});
