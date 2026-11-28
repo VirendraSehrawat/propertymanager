@@ -115,6 +115,10 @@ export function buildTransferPlan(input: TransferInput): TransferPlan {
             paymentDay: "",
             leaseStart: "",
             leaseEnd: "",
+            plannedMoveOut: "",
+            noticeRecordedAt: "",
+            noticeRecordedBy: "",
+            readyForLet: false,
             coTenants: [],
         };
     }
@@ -131,6 +135,8 @@ export function buildTransferPlan(input: TransferInput): TransferPlan {
         // The lease moves with the tenant.
         leaseStart: source.leaseStart || "",
         leaseEnd: source.leaseEnd || "",
+        // Moving rooms isn't moving out: any notice on the old room doesn't follow.
+        plannedMoveOut: "",
         // Co-tenants either stay back in the old unit or move with the primary.
         coTenants: keepCoTenantsInSource ? [] : sourceCoTenants,
     };

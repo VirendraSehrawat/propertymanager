@@ -38,6 +38,7 @@ import { persistTab, readInitialTab, type EmployeeTab } from "@/lib/employeeNav"
 import { buildVacatePlan } from "@/lib/vacateInvoice";
 import { VacateInvoiceModal, type VacatedUnit } from "@/components/employee/modals/VacateInvoiceModal";
 import { ProfileBillingForm } from "@/components/employee/ProfileBillingForm";
+import { MoveOutNoticeForm } from "@/components/employee/MoveOutNoticeForm";
 
 export default function EmployeeDashboard() {
     const { user, role, loading } = useAuth();
@@ -377,10 +378,11 @@ export default function EmployeeDashboard() {
                     // A new tenant starts without a lease end; never inherit the previous tenant's.
                     leaseStart: "",
                     leaseEnd: "",
+                    plannedMoveOut: "",
                     ...(assignPaymentDay ? { paymentDay: Number(assignPaymentDay) } : {}),
                     ...(assignSecurityDeposit ? { securityDeposit: Number(assignSecurityDeposit), securityDepositDate: new Date().toISOString() } : {})
                 }
-                : { status: "occupied", tenantEmail, tenantName: source?.tenantName || "", tenantPhone: source?.tenantPhone || "", moveInDate, lastMeterReading: openingReading, leaseStart: source?.leaseStart || "", leaseEnd: source?.leaseEnd || "" });
+                : { status: "occupied", tenantEmail, tenantName: source?.tenantName || "", tenantPhone: source?.tenantPhone || "", moveInDate, lastMeterReading: openingReading, leaseStart: source?.leaseStart || "", leaseEnd: source?.leaseEnd || "", plannedMoveOut: "" });
 
             const firstInvoice = assignFirstInvoice
                 ? buildMoveInInvoice({ unit: assignUnit, tenantEmail, moveInDate: assignMoveInDate, paymentDay: assignEffectivePaymentDay, openingReading })
@@ -415,6 +417,14 @@ export default function EmployeeDashboard() {
         } catch (error) { console.error(error); toast.error("Failed to update unit."); }
     };
 
+    // After a move-out the unit shows "🧹 Getting ready" until it's cleaned / checked (§3.8).
+    const handleMarkUnitReady = async (unit: Unit) => {
+        try {
+            await updateDoc(doc(db, "units", unit.id), { readyForLet: true, readyAt: new Date().toISOString(), readyBy: user?.email || "" });
+            toast.success(`${unit.unitNumber} is ready for the next tenant.`);
+        } catch (error) { console.error(error); toast.error("Failed to update the unit."); }
+    };
+
     const handleRemoveTenant = async (unitId: string) => {
         const unit = allUnits.find(u => u.id === unitId);
         const { deposit, deduction, refund, historyEntry, unitUpdate } = buildVacatePlan(unit, new Date().toISOString());
@@ -432,17 +442,23 @@ export default function EmployeeDashboard() {
                 tenantEmail: unit?.tenantEmail || "",
                 tenantName: unit?.tenantName || "",
                 baseRent: Number(unit?.baseRent || 0),
+                // Captured before the unit was cleared, for the pro-rated final bill (§3.8).
+                paymentDay: Number(unit?.paymentDay) || undefined,
+                moveInDate: unit?.moveInDate || "",
+                lastMeterReading: Number(unit?.lastMeterReading || 0),
+                electricityRate: Number(unit?.electricityRate) > 0 ? Number(unit?.electricityRate) : electricityRate,
             });
             const leaver = (unit?.tenantEmail || "").toLowerCase();
             const unpaidForUnit = allInvoices.filter(inv => inv.unitId === unitId && (inv.status === "unpaid" || inv.status === "pending")
                 && (!leaver || !inv.tenantEmail || inv.tenantEmail.toLowerCase() === leaver));
             const unpaidNote = unpaidForUnit.length > 0
                 ? `\n\n⚠️ ${unpaidForUnit.length} unpaid invoice(s) still open for this unit — settle or write them off before billing the new tenant.`
-                : `\n\n📄 Reminder: generate a final/prorated invoice for the move-out if needed, and a fresh invoice once the next tenant moves in.`;
+                : "";
+            const readyNote = `\n\n🧹 ${unit?.unitNumber || "The unit"} shows as "Getting ready" in Units until you mark it ready for the next tenant.`;
             if (deposit > 0) {
-                toast.success(`✅ Tenant removed.\n\n💰 Please return ₹${refund.toLocaleString()} security deposit to the tenant.${unpaidNote}`);
+                toast.success(`✅ Tenant removed.\n\n💰 Please return ₹${refund.toLocaleString()} security deposit to the tenant.${unpaidNote}${readyNote}`);
             } else {
-                toast.success(`✅ Tenant removed.${unpaidNote}`);
+                toast.success(`✅ Tenant removed.${unpaidNote}${readyNote}`);
             }
         } catch (error) { console.error(error); toast.error("Failed to remove tenant."); }
     };
@@ -781,6 +797,7 @@ export default function EmployeeDashboard() {
                 {activeTab === "units" && (
                     <UnitsTab
                         allUnits={allUnits}
+                        onMarkReady={handleMarkUnitReady}
                         buildings={buildings}
                         unitSearch={unitSearch}
                         setUnitSearch={setUnitSearch}
@@ -834,7 +851,7 @@ export default function EmployeeDashboard() {
                 )}
 
                 {activeTab === "expenses" && (
-                    <ExpensesTab allExpenses={allExpenses} allAllocations={allAllocations} buildings={buildings} userEmail={user?.email || ""} dayCloses={dayCloses} />
+                    <ExpensesTab allExpenses={allExpenses} allAllocations={allAllocations} buildings={buildings} units={allUnits} userEmail={user?.email || ""} dayCloses={dayCloses} />
                 )}
 
                 {/* INVENTORY TAB */}
@@ -879,6 +896,16 @@ export default function EmployeeDashboard() {
                             defaultElectricityRate={electricityRate}
                             onSaved={(fields) => setProfileUnit({ ...profileUnit, ...fields })}
                         />
+
+                        {/* Notice given → Home "Coming up" and Today (§3.8) */}
+                        {profileUnit.status === "occupied" && (
+                            <MoveOutNoticeForm
+                                key={`notice-${profileUnit.id}`}
+                                unit={profileUnit}
+                                currentUserEmail={user?.email || ""}
+                                onSaved={(fields) => setProfileUnit({ ...profileUnit, ...fields })}
+                            />
+                        )}
 
                         {/* Documents */}
                         <div className="border-t border-gray-200 pt-4 mb-4">

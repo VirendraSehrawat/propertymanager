@@ -19,9 +19,27 @@ describe("buildExpenseWrite", () => {
             createdBy: "e@x.com", createdAt: base.now,
         });
         expect(ledger).toMatchObject({
-            date: "2026-10-30", direction: "outflow", category: "common area", amount: 1200, expenseId: "E1",
+            date: "2026-10-30", direction: "outflow", category: "Common Area", amount: 1200, expenseId: "E1",
             buildingName: "Block A", unitId: "", receiptUrl: "https://r", createdBy: "e@x.com",
         });
+    });
+
+    it("writes the same category label to both documents, fixing old spellings (§4.1)", () => {
+        for (const [raw, label] of [["labour", "Labour"], ["repair", "Maintenance"], ["staff salary", "Staff Salary"], ["  Plumbing ", "Plumbing"], ["Gardening", "Gardening"]]) {
+            const { expense, ledger } = buildExpenseWrite({ ...base, category: raw });
+            expect([expense.category, ledger.category]).toEqual([label, label]);
+        }
+    });
+
+    it("stores unit, worker and vendor details on both documents, leaving out empty ones", () => {
+        const { expense, ledger } = buildExpenseWrite({
+            ...base, category: "Labour", description: "", unitId: "u1", unitNumber: "101", tenantName: "Asha",
+            workerName: "Ramesh", hoursWorked: 6, quantity: 0, vendor: "  ",
+        });
+        expect(expense).toMatchObject({ unitId: "u1", unitNumber: "101", workerName: "Ramesh", hoursWorked: 6, description: "Labour" });
+        expect(expense).not.toHaveProperty("quantity");
+        expect(expense).not.toHaveProperty("vendor");
+        expect(ledger).toMatchObject({ unitId: "u1", unitNumber: "101", tenantName: "Asha", workerName: "Ramesh", hoursWorked: 6, description: "" });
     });
 
     it("defaults to the local date (not UTC) and General, and leaves out empty optional fields", () => {

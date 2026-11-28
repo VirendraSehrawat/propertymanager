@@ -71,7 +71,8 @@ export default function EmployeeHelpPage() {
                             <li><strong>Promised today</strong> / <strong>Broken promise</strong> — from follow-ups you logged. Tenants who promised a later date are left out until that day.</li>
                             <li><strong>🔔 Reminded</strong> — the tenant got an automatic Telegram reminder today; chase the others first.</li>
                             <li><strong>⚡ Meter round</strong> and <strong>📝 Draft readings</strong> — readings still to take or invoices still to generate this month.</li>
-                            <li><strong>🔧 Old tickets</strong> (open 3+ days) and <strong>📦 Lease ending</strong> (within 7 days).</li>
+                            <li><strong>🔧 Old tickets</strong> (open 3+ days) and <strong>📦 Move-outs</strong> within 7 days (notice given or lease ending) — tap one to open the move-out checklist for that unit.</li>
+                            <li>Below it, <strong>🗓 Coming up (30 days)</strong> lists every move-out in the next month, with <strong>📋 Move-out checklist</strong> and <strong>👤 Profile</strong>.</li>
                         </ul>
                         <p>Items disappear once the payment is recorded, the reading saved or the ticket resolved. The month summary, overdue list and activity are under <strong>📊 More</strong> on Home.</p>
                     </div>
@@ -320,7 +321,8 @@ export default function EmployeeHelpPage() {
                             <p className="font-bold text-red-800">📤 Outflow — money spent</p>
                             <ul className="list-disc pl-5 text-xs mt-1 space-y-0.5 text-red-800">
                                 <li>Outflow entries are <strong>mirrored to Expenses</strong> — both views stay in sync.</li>
-                                <li>Attach a <strong>receipt photo</strong> when you can (Cloudinary upload).</li>
+                                <li>It is the same form as Expenses: the same categories (Labour, Material, Plumbing, …). <strong>Labour</strong> asks for the worker and hours, <strong>Material</strong> for quantity and vendor, other categories for who was paid. Pick a building to tie it to a unit.</li>
+                                <li>Attach a <strong>receipt photo</strong> when you can: <strong>📷 Take photo</strong> opens the camera.</li>
                             </ul>
                         </div>
                         <div className="bg-gray-50 border border-gray-200 rounded-lg p-3">
@@ -345,7 +347,8 @@ export default function EmployeeHelpPage() {
                             <li><strong>Allocated Fund</strong> = money the manager set aside for repairs/supplies. Add from <strong>Expenses tab → + Allocate</strong>.</li>
                             <li>Every expense you <strong>✓ Settle</strong> deducts from the fund.</li>
                             <li>If settled expenses exceed the fund, an <strong>⚠️ Overspent</strong> warning appears.</li>
-                            <li>Every expense also appears in <strong>Daily Ledger</strong> as an outflow (mirrored).</li>
+                            <li>Every expense also appears in <strong>Daily Ledger</strong> as an outflow (mirrored), with the same category.</li>
+                            <li><strong>✏️ Edit</strong> fixes an unsettled expense (the Daily entry is updated too); search and filters find older ones.</li>
                         </ul>
                     </div>
                 </section>
@@ -364,11 +367,19 @@ export default function EmployeeHelpPage() {
                         <div>
                             <h3 className="font-bold text-gray-800 mb-1">9b. Removing a tenant (vacating)</h3>
                             <ol className="list-decimal pl-5 space-y-1">
+                                <li>When the tenant gives notice, enter the date in their profile (<strong>🚪 Moving out</strong>) — it then shows on Home under <strong>Coming up</strong>.</li>
                                 <li>☰ <strong>Units</strong> → find the occupied unit → tap <strong>Remove</strong>.</li>
                                 <li>Check the <strong>refund amount</strong> (deposit minus any move-out checklist deduction) and confirm.</li>
                                 <li>The tenant is copied into <code>tenantHistory</code> and the unit becomes <code>vacant</code>.</li>
-                                <li>The <strong>Final bill</strong> form opens. Enter <strong>any rent and electricity amount</strong> and either <strong>Update invoice</strong> (an open invoice for the unit) or <strong>Create invoice</strong> (a new unpaid &quot;Final bill (Move-out)&quot;). <strong>Skip</strong> changes nothing. This form only shows right after removal.</li>
+                                <li>The <strong>Final bill</strong> form opens. Check the <strong>move-out date</strong> and enter the <strong>final meter reading</strong>. The app works out:
+                                    <ul className="list-disc pl-5 mt-0.5">
+                                        <li><strong>Rent</strong> for the days stayed in the current rent cycle (from the payment day up to the day before the move-out).</li>
+                                        <li><strong>Electricity</strong> = (final − last reading) × rate.</li>
+                                        <li>Where it goes: if this cycle&apos;s invoice is still open, its full rent is reduced to the days stayed; if the cycle isn&apos;t billed yet, a new &quot;Final bill (Move-out)&quot; is created; if it&apos;s already paid, only electricity is billed and the form shows the rent paid for unused days (refund it with the deposit if agreed).</li>
+                                    </ul>
+                                    You can still change the amounts or pick another invoice. The final reading becomes the unit&apos;s last reading for the next tenant. <strong>Skip</strong> changes nothing. This form only shows right after removal.</li>
                                 <li>Return the refund to the tenant. Unpaid invoices stay open until settled or written off.</li>
+                                <li>The unit shows <strong>🧹 Getting ready</strong> in Units until you tap <strong>✓ Mark ready for next tenant</strong> (after cleaning and checks).</li>
                             </ol>
                         </div>
                         <div>
@@ -495,7 +506,7 @@ export default function EmployeeHelpPage() {
                     </div>
                 </section>
 
-                <p className="text-center text-xs text-gray-400 pt-2">Last updated 31 October 2026 · If a rule here disagrees with the app, the app is authoritative — please notify the manager.</p>
+                <p className="text-center text-xs text-gray-400 pt-2">Last updated 28 November 2026 · If a rule here disagrees with the app, the app is authoritative — please notify the manager.</p>
             </main>
         </div>
     );

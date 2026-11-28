@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { collectedSplit, pendingSplit, stripBillingPeriodSuffix } from "@/lib/allocation";
-import { categoryEmoji } from "@/lib/expenses";
+import { categoryEmoji, normalizeExpenseCategory } from "@/lib/expenses";
 import { paymentReminderText, telLink, whatsAppLink } from "@/lib/contact";
 import { followUpStatus, type FollowUp, type FollowUpPayment } from "@/lib/followUp";
 import { isSameTenant } from "@/lib/paymentDue";
@@ -190,7 +190,7 @@ export function MonthlyOverviewTab({ allUnits, buildings, allInvoices, allExpens
         });
         const byCat = new Map<string, { total: number; count: number }>();
         scoped.forEach(e => {
-            const key = e.category || "Other";
+            const key = normalizeExpenseCategory(e.category);
             const prev = byCat.get(key) || { total: 0, count: 0 };
             byCat.set(key, { total: prev.total + Number(e.amount || 0), count: prev.count + 1 });
         });

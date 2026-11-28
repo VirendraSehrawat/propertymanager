@@ -2,17 +2,23 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { applyVacateAmounts, buildVacateInvoice, buildVacatePlan, vacateAmountErrors, vacateCandidates, vacateUpdate } from "@/lib/vacateInvoice";
+import { applyVacateAmounts, buildVacateInvoice, buildVacatePlan, finalBillPlan, finalBillSuggestion, vacateAmountErrors, vacateCandidates, vacateUpdate } from "@/lib/vacateInvoice";
 
 vi.mock("@/lib/firebase", () => ({ db: {} }));
 vi.mock("@/lib/notify", () => ({ notifyInvoiceCreated: vi.fn() }));
-const updateDoc = vi.fn<(ref: unknown, data: Record<string, unknown>) => Promise<void>>(() => Promise.resolve());
-const setDoc = vi.fn<(ref: unknown, data: Record<string, unknown>) => Promise<void>>(() => Promise.resolve());
+type Op = { op: "set" | "update"; ref: { col: string; id: string }; data: Record<string, unknown> };
+let batches: Op[][] = [];
 vi.mock("firebase/firestore", () => ({
     doc: vi.fn((_db: unknown, col: string, id: string) => ({ col, id })),
     deleteField: vi.fn(() => "__delete__"),
-    updateDoc: (r: unknown, d: Record<string, unknown>) => updateDoc(r, d),
-    setDoc: (r: unknown, d: Record<string, unknown>) => setDoc(r, d),
+    writeBatch: vi.fn(() => {
+        const ops: Op[] = [];
+        return {
+            set: (ref: Op["ref"], data: Op["data"]) => ops.push({ op: "set", ref, data }),
+            update: (ref: Op["ref"], data: Op["data"]) => ops.push({ op: "update", ref, data }),
+            commit: async () => { batches.push(ops); },
+        };
+    }),
 }));
 
 import { VacateInvoiceModal } from "@/components/employee/modals/VacateInvoiceModal";
@@ -135,40 +141,141 @@ describe("vacateUpdate keeps money already received", () => {
     });
 });
 
+describe("finalBillPlan (§3.8)", () => {
+    const base = { baseRent: 10000, paymentDay: 1, moveInDate: "2026-01-01T00:00:00.000Z", lastMeterReading: 100, electricityRate: 10, invoices: [] };
+
+    it("bills unbilled days of the cycle up to the day before move-out, plus final electricity", () => {
+        const p = finalBillPlan({ ...base, moveOutDate: "2026-11-16", finalReading: 150 });
+        expect(p).toMatchObject({ cycleStart: "2026-11-01", cycleEnd: "2026-12-01", rentFrom: "2026-11-01", rentTo: "2026-11-15", rentDays: 15, rentDue: 5000, units: 50, electricity: 500, target: "new" });
+        expect(p.note).toMatch(/isn't billed yet/);
+    });
+
+    it("uses the tenant's payment day for the cycle", () => {
+        // Pays on the 5th, leaves on 3 Dec → cycle 5 Nov – 5 Dec.
+        const p = finalBillPlan({ ...base, paymentDay: 5, moveOutDate: "2026-12-03" });
+        expect(p).toMatchObject({ cycleStart: "2026-11-05", cycleEnd: "2026-12-05", rentFrom: "2026-11-05", rentTo: "2026-12-02", rentDays: 28 });
+    });
+
+    it("starts at move-in when the tenant moved in during the cycle", () => {
+        const p = finalBillPlan({ ...base, moveInDate: "2026-11-10", moveOutDate: "2026-11-20" });
+        expect(p).toMatchObject({ rentFrom: "2026-11-10", rentTo: "2026-11-19", rentDays: 10 });
+    });
+
+    it("charges nothing for a move-out on the payment day", () => {
+        const p = finalBillPlan({ ...base, moveOutDate: "2026-11-01" });
+        expect(p).toMatchObject({ rentDays: 0, rentDue: 0 });
+    });
+
+    it("reduces this cycle's open invoice to the days stayed", () => {
+        const inv = { id: "i-nov", billingYm: "2026-11", billingPeriod: "November 2026", status: "unpaid", baseRent: 10000, electricityCharge: 300 };
+        const p = finalBillPlan({ ...base, moveOutDate: "2026-11-16", finalReading: 150, invoices: [inv] });
+        expect(p).toMatchObject({ target: "i-nov", rentDue: 5000, cycleInvoice: { id: "i-nov", open: true } });
+        expect(finalBillSuggestion(p, "i-nov", [inv])).toEqual({ rent: 5000, electricity: 800 });
+        // A separate new invoice would only carry the final electricity.
+        expect(finalBillSuggestion(p, "new", [inv])).toEqual({ rent: 0, electricity: 500 });
+    });
+
+    it("shows the rent paid for days after move-out when the cycle is already paid", () => {
+        const inv = { id: "i-nov", billingYm: "2026-11", status: "paid", baseRent: 10000 };
+        const p = finalBillPlan({ ...base, moveOutDate: "2026-11-21", invoices: [inv] });
+        expect(p).toMatchObject({ target: "new", unusedDays: 10, unusedRent: 3333 });
+        expect(p.note).toMatch(/already paid in full; ₹3,333 covers 10 days/);
+        expect(finalBillSuggestion(p, "new", [])).toEqual({ rent: 0, electricity: 0 });
+    });
+
+    it("finds the cycle from a label when billingYm is missing, and ignores written-off and old final bills", () => {
+        const p = finalBillPlan({ ...base, moveOutDate: "2026-11-16", invoices: [
+            { id: "wo", billingYm: "2026-11", status: "written-off" },
+            { id: "fb", billingPeriod: "Final bill (Move-out)", status: "unpaid" },
+            { id: "lbl", billingPeriod: "November 2026", status: "pending" },
+        ] });
+        expect(p.target).toBe("lbl");
+    });
+
+    it("treats the move-in invoice as billing the cycle the tenant moved in", () => {
+        const p = finalBillPlan({ ...base, moveInDate: "2026-11-10", moveOutDate: "2026-11-20", invoices: [{ id: "mi", billingPeriod: "November 2026 (Move-in)", status: "unpaid" }] });
+        expect(p.target).toBe("mi");
+    });
+
+    it("leaves corporate-grouped cycle invoices alone", () => {
+        const p = finalBillPlan({ ...base, moveOutDate: "2026-11-16", invoices: [{ id: "c", billingYm: "2026-11", status: "unpaid", masterInvoiceId: "m" }] });
+        expect(p.target).toBe("new");
+        expect(p.note).toMatch(/corporate/);
+    });
+
+    it("flags a final reading below the last one", () => {
+        const p = finalBillPlan({ ...base, moveOutDate: "2026-11-16", finalReading: 90 });
+        expect(p.readingError).toMatch(/below the last reading \(100\)/);
+        expect(p.electricity).toBe(0);
+    });
+});
+
 describe("VacateInvoiceModal", () => {
-    const vacated = { id: "u1", unitNumber: "101", tenantEmail: "a@x.com", tenantName: "Asha", baseRent: 10000 };
-    const inv = { id: "inv1", unitId: "u1", status: "unpaid", baseRent: 10000, electricityCharge: 300, totalAmount: 10300, billingPeriod: "Oct 2026", createdAt: "2026-10-01" } as Invoice;
+    const vacated = { id: "u1", unitNumber: "101", tenantEmail: "a@x.com", tenantName: "Asha", baseRent: 10000, paymentDay: 1, moveInDate: "2026-01-01", lastMeterReading: 100, electricityRate: 10 };
+    const inv = { id: "inv1", unitId: "u1", tenantEmail: "a@x.com", status: "unpaid", baseRent: 10000, electricityCharge: 300, totalAmount: 10300, billingPeriod: "October 2026", billingYm: "2026-10", createdAt: "2026-10-01" } as Invoice;
 
-    beforeEach(() => { updateDoc.mockClear(); setDoc.mockClear(); });
+    beforeEach(() => { batches = []; });
 
-    it("overrides rent and electricity on the open invoice", async () => {
+    async function setMoveOut(user: ReturnType<typeof userEvent.setup>, date: string, reading?: string) {
+        const d = screen.getByLabelText(/Move-out date/);
+        await user.clear(d); await user.type(d, date);
+        if (reading !== undefined) await user.type(screen.getByLabelText(/Final meter reading/), reading);
+    }
+
+    it("reduces this cycle's open invoice to the days stayed, adds final electricity and moves the unit's reading", async () => {
         const user = userEvent.setup();
         const onClose = vi.fn();
         render(<VacateInvoiceModal vacated={vacated} invoices={[inv]} onClose={onClose} />);
-        const rent = screen.getByLabelText(/Rent/);
-        await user.clear(rent); await user.type(rent, "4500");
-        const el = screen.getByLabelText(/Electricity/);
-        await user.clear(el); await user.type(el, "900");
+        await setMoveOut(user, "2026-10-16", "150");
+        expect(screen.getByTestId("final-bill-summary")).toHaveTextContent("15 days = ₹4,839");
+        expect(screen.getByTestId("final-bill-summary")).toHaveTextContent("50 units × ₹10 = ₹500");
+        expect(screen.getByLabelText(/^Rent/)).toHaveValue(4839);
+        expect(screen.getByLabelText(/^Electricity/)).toHaveValue(800);
         await user.click(screen.getByRole("button", { name: "Update invoice" }));
-        expect(updateDoc).toHaveBeenCalledWith({ col: "invoices", id: "inv1" }, { baseRent: 4500, electricityCharge: 900, totalAmount: 5400, status: "unpaid" });
+        expect(batches[0]).toEqual([
+            { op: "update", ref: { col: "invoices", id: "inv1" }, data: expect.objectContaining({
+                baseRent: 4839, electricityCharge: 800, totalAmount: 5639, status: "unpaid", moveOutDate: "2026-10-16",
+                finalBill: expect.objectContaining({ rentFrom: "2026-10-01", rentTo: "2026-10-15", rentDays: 15, finalReading: 150, units: 50 }),
+            }) },
+            { op: "update", ref: { col: "units", id: "u1" }, data: { lastMeterReading: 150 } },
+        ]);
         expect(onClose).toHaveBeenCalled();
     });
 
-    it("creates a final invoice when none is open", async () => {
+    it("creates a pro-rated final invoice when the cycle isn't billed", async () => {
         const user = userEvent.setup();
         render(<VacateInvoiceModal vacated={vacated} invoices={[]} onClose={vi.fn()} />);
+        await setMoveOut(user, "2026-11-16");
         await user.click(screen.getByRole("button", { name: "Create invoice" }));
-        expect(setDoc).toHaveBeenCalledTimes(1);
-        expect(setDoc.mock.calls[0][1]).toMatchObject({ unitId: "u1", baseRent: 10000, totalAmount: 10000, status: "unpaid" });
+        expect(batches[0]).toHaveLength(1); // no reading → unit untouched
+        expect(batches[0][0]).toMatchObject({ op: "set", ref: { col: "invoices" }, data: { unitId: "u1", baseRent: 5000, totalAmount: 5000, status: "unpaid", rentPeriod: expect.stringContaining("Nov"), finalBill: { rentDays: 15 } } });
+    });
+
+    it("explains the unused rent when the cycle is already paid", async () => {
+        const user = userEvent.setup();
+        const paid = { ...inv, id: "nov", billingYm: "2026-11", billingPeriod: "November 2026", status: "paid" } as Invoice;
+        render(<VacateInvoiceModal vacated={vacated} invoices={[paid]} onClose={vi.fn()} />);
+        await setMoveOut(user, "2026-11-21");
+        expect(screen.getByTestId("final-bill-summary")).toHaveTextContent(/already paid in full; ₹3,333 covers 10 days/);
+        expect(screen.getByLabelText(/^Rent/)).toHaveValue(0);
+    });
+
+    it("refuses a final reading below the last one", async () => {
+        const user = userEvent.setup();
+        render(<VacateInvoiceModal vacated={vacated} invoices={[]} onClose={vi.fn()} />);
+        await setMoveOut(user, "2026-11-16", "90");
+        expect(screen.getByText(/below the last reading/)).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Create invoice" })).toBeDisabled();
     });
 
     it("disables saving on negative amounts", async () => {
         const user = userEvent.setup();
         render(<VacateInvoiceModal vacated={vacated} invoices={[]} onClose={vi.fn()} />);
-        const rent = screen.getByLabelText(/Rent/);
+        const rent = screen.getByLabelText(/^Rent/);
         await user.clear(rent); await user.type(rent, "-5");
         expect(screen.getByRole("button", { name: "Create invoice" })).toBeDisabled();
     });
+
     it("does not offer the previous tenant's invoice on the same unit", () => {
         const stale = { ...inv, id: "inv0", tenantEmail: "old@x.com", billingPeriod: "Jan 2026" } as Invoice;
         render(<VacateInvoiceModal vacated={vacated} invoices={[stale]} onClose={vi.fn()} />);
@@ -178,24 +285,25 @@ describe("VacateInvoiceModal", () => {
 
     it("blocks lowering a part-paid invoice below what was paid, instead of losing the payment", async () => {
         const user = userEvent.setup();
-        const paid = { ...inv, tenantEmail: "a@x.com", status: "pending", amountPaid: 8000 } as Invoice;
+        const paid = { ...inv, status: "pending", amountPaid: 8000 } as Invoice;
         render(<VacateInvoiceModal vacated={vacated} invoices={[paid]} onClose={vi.fn()} />);
-        const rent = screen.getByLabelText(/Rent/);
+        await setMoveOut(user, "2026-10-16");
+        const rent = screen.getByLabelText(/^Rent/);
         await user.clear(rent); await user.type(rent, "2000");
         expect(screen.getByText(/already paid/)).toBeInTheDocument();
         expect(screen.getByRole("button", { name: "Update invoice" })).toBeDisabled();
-        expect(updateDoc).not.toHaveBeenCalled();
-        expect(setDoc).not.toHaveBeenCalled();
+        expect(batches).toHaveLength(0);
     });
 
     it("marks a part-paid invoice paid when the final bill is covered", async () => {
         const user = userEvent.setup();
-        const paid = { ...inv, tenantEmail: "a@x.com", status: "pending", amountPaid: 5000 } as Invoice;
+        const paid = { ...inv, status: "pending", amountPaid: 5000 } as Invoice;
         render(<VacateInvoiceModal vacated={vacated} invoices={[paid]} onClose={vi.fn()} />);
-        const rent = screen.getByLabelText(/Rent/);
+        await setMoveOut(user, "2026-10-16");
+        const rent = screen.getByLabelText(/^Rent/);
         await user.clear(rent); await user.type(rent, "4700");
         await user.click(screen.getByRole("button", { name: "Update invoice" }));
-        expect(updateDoc.mock.calls[0][1]).toMatchObject({ totalAmount: 5000, status: "paid" });
-        expect(updateDoc.mock.calls[0][1]).toHaveProperty("paidAt");
+        expect(batches[0][0].data).toMatchObject({ totalAmount: 5000, status: "paid" });
+        expect(batches[0][0].data).toHaveProperty("paidAt");
     });
 });

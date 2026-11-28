@@ -16,7 +16,12 @@ interface UnitsTabProps {
     onUploadDoc: (unit: Unit) => void;
     onAddCoTenant: (unit: Unit) => void;
     onRemoveCoTenant: (unitId: string, coTenant: CoTenant) => void;
+    /** Marks a vacated unit ready for the next tenant (§3.8). */
+    onMarkReady?: (unit: Unit) => void;
 }
+
+/** A vacant unit is ready unless it was vacated and not yet marked ready (older units have no flag). */
+export const isReadyToLet = (u: Pick<Unit, "status" | "readyForLet">) => u.status === "vacant" && u.readyForLet !== false;
 
 export function UnitsTab({
     allUnits,
@@ -32,6 +37,7 @@ export function UnitsTab({
     onUploadDoc,
     onAddCoTenant,
     onRemoveCoTenant,
+    onMarkReady,
 }: UnitsTabProps) {
     const vacantUnits = allUnits.filter(u => u.status === "vacant");
     const occupiedForAssign = allUnits.filter(u => u.status === "occupied");
@@ -53,7 +59,7 @@ export function UnitsTab({
                 <div className="bg-blue-50 px-5 py-4 border-b border-blue-200">
                     <h2 className="text-lg font-bold text-blue-800">🏠 Buildings & Units</h2>
                     <p className="text-xs text-blue-600 mt-1">
-                        {vacantUnits.length} vacant · {occupiedForAssign.length} occupied · {buildings.length} buildings
+                        {vacantUnits.length} vacant ({vacantUnits.filter(isReadyToLet).length} ready) · {occupiedForAssign.length} occupied · {buildings.length} buildings
                     </p>
                 </div>
                 <div className="px-4 pt-4">
@@ -114,7 +120,16 @@ export function UnitsTab({
                                                                 <div className="flex items-center gap-2">
                                                                     <h4 className="font-bold text-gray-900 text-sm">{unit.unitNumber}</h4>
                                                                     <span className={`text-[10px] font-bold uppercase px-1.5 py-0.5 rounded ${unit.status === "vacant" ? "bg-green-200 text-green-800" : "bg-orange-100 text-orange-700"}`}>{unit.status}</span>
+                                                                    {unit.status === "vacant" && unit.readyForLet === false && (
+                                                                        <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">🧹 Getting ready</span>
+                                                                    )}
                                                                 </div>
+                                                                {unit.status === "vacant" && unit.readyForLet === false && onMarkReady && (
+                                                                    <button onClick={() => onMarkReady(unit)} className="mt-1.5 text-xs font-bold min-h-11 px-3 rounded-md bg-amber-50 border border-amber-200 text-amber-800 hover:bg-amber-100">✓ Mark ready for next tenant</button>
+                                                                )}
+                                                                {unit.status === "vacant" && unit.readyForLet === true && unit.readyAt && (
+                                                                    <p className="text-[10px] text-green-700 mt-0.5">✓ Ready since {new Date(unit.readyAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}{unit.readyBy ? ` · ${unit.readyBy}` : ""}</p>
+                                                                )}
                                                                 <p className="text-xs text-gray-500 mt-0.5">Rent: ₹{unit.baseRent || 8000}/mo{unit.securityDeposit ? ` · Deposit: ₹${Number(unit.securityDeposit).toLocaleString()}` : ""}{unit.paymentDay ? ` · Pays on: ${unit.paymentDay}th` : ""}</p>
                                                                 {unit.status === "occupied" && (
                                                                     <div className="mt-1.5 text-xs text-gray-600">

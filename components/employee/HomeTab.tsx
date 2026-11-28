@@ -7,6 +7,8 @@ import { pendingSplit } from "@/lib/allocation";
 import { buildMeterRound } from "@/lib/meterRound";
 import { buildTodayList } from "@/lib/todayList";
 import { TodayCard } from "./TodayCard";
+import { ComingUpCard } from "./ComingUpCard";
+import { upcomingMoveOuts } from "@/lib/moveOuts";
 import type { EmployeeTab } from "@/lib/employeeNav";
 import { LogFollowUpModal } from "./modals/LogFollowUpModal";
 
@@ -111,6 +113,7 @@ export function HomeTab({
     const unitsPendingMeter = meterRound.stops.filter(s => !s.done && !s.drafted).map(s => s.unit);
 
     const today = buildTodayList({ units: allUnits, invoices: allInvoices, activeTickets, buildingNames, payments: allLedgerEntries, now });
+    const comingUp = upcomingMoveOuts(allUnits, now);
     const followUpUnit = followUp ? allUnits.find(u => u.id === followUp.unitId) ?? null : null;
 
     // Today's collections — every instalment received today, at the amount
@@ -226,6 +229,14 @@ export function HomeTab({
                     </button>
                 </div>
             </div>
+
+            {/* Move-outs in the next 30 days (§3.8). */}
+            <ComingUpCard
+                moveOuts={comingUp}
+                buildingNames={buildingNames}
+                onOpenMoveOutChecklist={onOpenMoveOutChecklist}
+                onOpenProfile={(unitId) => { const u = allUnits.find(x => x.id === unitId); if (u) openTenantProfile(u); }}
+            />
 
             {/* Everything else collapses below the Today list. */}
             <details className="group">

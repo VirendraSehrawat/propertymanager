@@ -41,6 +41,14 @@ export interface Unit {
     meterDraft?: MeterDraft;
     /** Collection follow-ups (calls, promises to pay), append-only. See lib/followUp.ts. */
     followUps?: FollowUp[];
+    /** YYYY-MM-DD the tenant gave notice to leave (§3.8); cleared on vacate / transfer / new tenant. */
+    plannedMoveOut?: string;
+    noticeRecordedAt?: string;
+    noticeRecordedBy?: string;
+    /** Vacant units: false until staff mark the unit ready for the next tenant (§3.8). */
+    readyForLet?: boolean;
+    readyAt?: string;
+    readyBy?: string;
 }
 
 export type FollowUpOutcome = "noAnswer" | "promised" | "partial" | "disputed";
@@ -283,6 +291,15 @@ export interface Expense {
     /** When an admin logs an expense, it's mirrored to dailyLedger and this
      * field cross-links the two documents so soft-delete can cascade. */
     dailyLedgerId?: string;
+    /** Optional details from the shared expense form (§4.1). */
+    unitId?: string;
+    unitNumber?: string;
+    workerName?: string;
+    hoursWorked?: number;
+    quantity?: number;
+    vendor?: string;
+    /** Set by scripts/normalizeExpenseCategories.ts: the category before it was normalised. */
+    categoryBefore?: string;
     /** Last edit (§4.9); earlier values are kept in `editHistory`. */
     editedBy?: string;
     editedAt?: string;

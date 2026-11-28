@@ -4,7 +4,9 @@ import { useState } from "react";
 import { collection, doc, writeBatch } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { askReason, confirmAction, toast } from "@/components/ui";
-import { EXPENSE_CATEGORIES, categoryEmoji } from "@/lib/expenses";
+import { EXPENSE_CATEGORIES, categoryEmoji, normalizeExpenseCategory } from "@/lib/expenses";
+import { ExpenseForm, type ExpenseFormValues } from "@/components/expenses/ExpenseForm";
+import { useUploadWithProgress, UploadProgressBar } from "@/lib/useUpload";
 import { buildExpenseWrite, closedDayError, orphanedExpenseMirrors, softDeletePatch, todayLocal, type MirrorRow } from "@/lib/expenseWrite";
 import type { DayClose } from "@/lib/dayClose";
 import type { Expense } from "@/types";
@@ -17,15 +19,15 @@ interface AdminExpensesTabProps {
     /** End-of-day closes — expenses can't be added to or deleted from a closed day. */
     dayCloses?: DayClose[];
     currentUserEmail: string;
+    /** For the shared expense form's building / unit pickers (§4.1). */
+    buildings?: { id: string; name: string }[];
+    units?: { id: string; unitNumber: string; buildingId?: string; tenantName?: string }[];
 }
 
-export function AdminExpensesTab({ expenses: allExpenses, dailyLedgerEntries = [], dayCloses = [], currentUserEmail }: AdminExpensesTabProps) {
+export function AdminExpensesTab({ expenses: allExpenses, dailyLedgerEntries = [], dayCloses = [], currentUserEmail, buildings = [], units }: AdminExpensesTabProps) {
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-    const [expenseAmount, setExpenseAmount] = useState("");
-    const [expenseCategory, setExpenseCategory] = useState("Maintenance");
-    const [expenseDesc, setExpenseDesc] = useState("");
-    const [expenseDate, setExpenseDate] = useState("");
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const { uploadFile, uploadProgress, isUploading } = useUploadWithProgress();
     const [showDeleted, setShowDeleted] = useState(false);
     const [isFixingOrphans, setIsFixingOrphans] = useState(false);
 
@@ -37,23 +39,27 @@ export function AdminExpensesTab({ expenses: allExpenses, dailyLedgerEntries = [
     const orphans = orphanedExpenseMirrors(dailyLedgerEntries, allExpenses);
 
     // Expense + Daily-ledger mirror in ONE batch with pre-minted, cross-linked ids.
-    const handleAddExpense = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!expenseAmount || !expenseDesc) return;
-        const dateStr = expenseDate || todayLocal();
+    const handleAddExpense = async (v: ExpenseFormValues) => {
+        if (!v.amount || !v.description.trim()) return;
+        const dateStr = v.date || todayLocal();
         const closed = closedDayError(dateStr, dayCloses);
         if (closed) { toast.error(closed); return; }
         setIsSubmitting(true);
         try {
+            const receiptUrl = v.receipt ? await uploadFile(`expense_receipts/${Date.now()}_${v.receipt.name}`, v.receipt) : "";
             const expenseRef = doc(collection(db, "expenses"));
             const ledgerRef = doc(collection(db, "dailyLedger"));
             const { expense, ledger } = buildExpenseWrite({
                 expenseId: expenseRef.id,
                 ledgerId: ledgerRef.id,
-                amount: Number(expenseAmount),
-                category: expenseCategory,
-                description: expenseDesc,
+                amount: v.amount,
+                category: v.category,
+                description: v.description,
                 date: dateStr,
+                buildingId: v.buildingId,
+                buildingName: buildings.find(b => b.id === v.buildingId)?.name || "General",
+                receiptUrl,
+                ...v.details,
                 createdBy: by,
                 now: new Date().toISOString(),
                 source: "admin-expense",
@@ -64,10 +70,6 @@ export function AdminExpensesTab({ expenses: allExpenses, dailyLedgerEntries = [
             await batch.commit();
 
             setIsAddModalOpen(false);
-            setExpenseAmount("");
-            setExpenseDesc("");
-            setExpenseCategory("Maintenance");
-            setExpenseDate("");
         } catch (error) {
             console.error("Failed to add expense:", error);
             toast.error("Failed to add expense.");
@@ -155,7 +157,7 @@ export function AdminExpensesTab({ expenses: allExpenses, dailyLedgerEntries = [
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
                 {EXPENSE_CATEGORIES.map(cat => {
                     const catTotal = expenses
-                        .filter(e => (e.category || "").toLowerCase() === cat.value.toLowerCase())
+                        .filter(e => normalizeExpenseCategory(e.category) === cat.value)
                         .reduce((sum, e) => sum + Number(e.amount || 0), 0);
                     return (
                         <div key={cat.value} className="bg-white border border-gray-200 rounded-xl p-3 text-center">
@@ -193,7 +195,7 @@ export function AdminExpensesTab({ expenses: allExpenses, dailyLedgerEntries = [
                                         <td className="px-4 py-3 font-medium text-gray-900">{exp.date}</td>
                                         <td className="px-4 py-3">
                                             <span className="inline-flex items-center gap-1 bg-gray-100 px-2 py-0.5 rounded text-[11px] font-bold text-gray-700">
-                                                {categoryEmoji(exp.category)} {exp.category}
+                                                {categoryEmoji(exp.category)} {normalizeExpenseCategory(exp.category)}
                                             </span>
                                         </td>
                                         <td className="px-4 py-3">
@@ -227,73 +229,25 @@ export function AdminExpensesTab({ expenses: allExpenses, dailyLedgerEntries = [
             {/* Add Expense Modal */}
             {isAddModalOpen && (
                 <div className="fixed inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-                    <div className="bg-white rounded-2xl p-6 max-w-md w-full shadow-xl">
+                    <div className="bg-white rounded-2xl p-6 max-w-md w-full shadow-xl max-h-[90vh] overflow-y-auto">
                         <div className="flex justify-between items-center mb-4">
                             <h3 className="text-base font-bold text-gray-900">Record Property Expense</h3>
                             <button onClick={() => setIsAddModalOpen(false)} className="text-gray-400 hover:text-gray-600">✕</button>
                         </div>
-                        <form onSubmit={handleAddExpense} className="space-y-3">
-                            <div>
-                                <label className="block text-xs font-bold text-gray-700 mb-1">Amount (₹)</label>
-                                <input
-                                    type="number"
-                                    required
-                                    min="1"
-                                    placeholder="e.g. 1500"
-                                    value={expenseAmount}
-                                    onChange={(e) => setExpenseAmount(e.target.value)}
-                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:border-rose-500"
-                                />
-                            </div>
-                            <div>
-                                <label className="block text-xs font-bold text-gray-700 mb-1">Category</label>
-                                <select
-                                    value={expenseCategory}
-                                    onChange={(e) => setExpenseCategory(e.target.value)}
-                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:border-rose-500"
-                                >
-                                    {EXPENSE_CATEGORIES.map(cat => (
-                                        <option key={cat.value} value={cat.value}>{cat.emoji} {cat.value}</option>
-                                    ))}
-                                </select>
-                            </div>
-                            <div>
-                                <label className="block text-xs font-bold text-gray-700 mb-1">Date</label>
-                                <input
-                                    type="date"
-                                    value={expenseDate}
-                                    onChange={(e) => setExpenseDate(e.target.value)}
-                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:border-rose-500"
-                                />
-                            </div>
-                            <div>
-                                <label className="block text-xs font-bold text-gray-700 mb-1">Description / Vendor</label>
-                                <textarea
-                                    required
-                                    placeholder="Describe expense details or vendor name..."
-                                    rows={3}
-                                    value={expenseDesc}
-                                    onChange={(e) => setExpenseDesc(e.target.value)}
-                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:border-rose-500 resize-none"
-                                />
-                            </div>
-                            <div className="flex justify-end gap-2 pt-3">
-                                <button
-                                    type="button"
-                                    onClick={() => setIsAddModalOpen(false)}
-                                    className="px-4 py-2 text-xs font-bold text-gray-600 hover:bg-gray-100 rounded-lg"
-                                >
-                                    Cancel
-                                </button>
-                                <button
-                                    type="submit"
-                                    disabled={isSubmitting}
-                                    className="px-4 py-2 text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white rounded-lg transition disabled:opacity-50"
-                                >
-                                    {isSubmitting ? "Saving..." : "Save Expense"}
-                                </button>
-                            </div>
-                        </form>
+                        <ExpenseForm
+                            initial={{ date: todayLocal() }}
+                            buildings={buildings}
+                            units={units}
+                            onSubmit={handleAddExpense}
+                            onCancel={() => setIsAddModalOpen(false)}
+                            submitLabel="Save Expense"
+                            isSaving={isSubmitting || isUploading}
+                            amountPlaceholder="e.g. 1500"
+                            descriptionPlaceholder="Describe expense details..."
+                            receipt={{ allowPdf: true }}
+                            footer={isUploading ? <UploadProgressBar progress={uploadProgress} /> : null}
+                            submitClassName="bg-rose-600 hover:bg-rose-700 disabled:opacity-50"
+                        />
                     </div>
                 </div>
             )}

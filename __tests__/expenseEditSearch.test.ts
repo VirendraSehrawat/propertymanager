@@ -42,8 +42,8 @@ describe("buildExpenseEdit", () => {
             amount: 1500, category: "Electrical", editedBy: "e@x.com", editedAt: now, receiptUrl: "https://r/1.jpg",
             editHistory: [{ at: now, by: "e@x.com", previous: { amount: 1200, category: "Plumbing" } }],
         });
-        // Mirror keeps the lower-case category convention of buildExpenseWrite.
-        expect(r.ledgerPatch).toMatchObject({ amount: 1500, category: "electrical", date: "2026-11-27", editedBy: "e@x.com" });
+        // Same label in both collections (§4.1).
+        expect(r.ledgerPatch).toMatchObject({ amount: 1500, category: "Electrical", date: "2026-11-27", editedBy: "e@x.com" });
     });
 
     it("appends to an existing history", () => {
@@ -101,6 +101,6 @@ describe("searchExpenses", () => {
         expect(ids({ category: "Labour" })).toEqual(["3"]);
     });
     it("lists each category once for the filter", () => {
-        expect(expenseCategoriesIn([...list, { category: "Labour" }, { category: "" }])).toEqual(["Cleaning", "labour", "Plumbing"]);
+        expect(expenseCategoriesIn([...list, { category: "Labour" }, { category: "" }])).toEqual(["Cleaning", "Labour", "Plumbing"]);
     });
 });

@@ -4,13 +4,15 @@ import { useMemo, useState } from "react";
 import { collection, doc, updateDoc, writeBatch } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { COL } from "@/lib/collections";
-import { Modal, ReceiptPicker, askReason, toast } from "@/components/ui";
+import { Modal, askReason, toast } from "@/components/ui";
+import { ExpenseForm, type ExpenseFormInitial, type ExpenseFormValues } from "@/components/expenses/ExpenseForm";
 import { useUploadWithProgress, UploadProgressBar } from "@/lib/useUpload";
 import { localDateKey, splitInflowByMode } from "@/lib/payments";
 import { isDayClosed, type DayClose } from "@/lib/dayClose";
 import { DayClosePanel } from "./DayClosePanel";
-import { softDeletePatch } from "@/lib/expenseWrite";
-import { rememberBuilding, rememberedBuilding } from "@/lib/prefs";
+import { buildExpenseWrite, softDeletePatch } from "@/lib/expenseWrite";
+import { normalizeExpenseCategory } from "@/lib/expenses";
+import { rememberedBuilding } from "@/lib/prefs";
 import { useSubmitGuard } from "@/lib/useSubmitGuard";
 import { commitOrQueue, savedMessage } from "@/lib/offlineQueue";
 
@@ -59,15 +61,13 @@ interface Props {
     onNeedHistory?: (dateOrMonth: string) => void;
 }
 
-const OUTFLOW_CATEGORIES = ["labour", "material", "utilities", "repair", "other"];
-
 // Local dates (IST for staff), not UTC — so entries made after midnight land on the right day.
 const todayISO = () => localDateKey(new Date());
 const currentMonthISO = () => todayISO().slice(0, 7);
 const NON_CASH_MODES = ["upi", "bank", "cheque", "other"] as const;
 
 /**
- * Daily cash book. Outflows (labour, material, …) are entered here and mirrored
+ * Daily cash book. Outflows (Labour, Material, …) are entered here with the shared ExpenseForm and mirrored
  * to Expenses. Inflows are NOT entered here: tenant payments are recorded in
  * Collections, which writes the matching inflow row to this ledger.
  */
@@ -79,110 +79,66 @@ export function DailyLedgerTab({ entries, buildings, allUnits, currentUserEmail,
     const selectDate = (date: string) => { setSelectedDate(date); onNeedHistory?.(date); };
 
     const [isModalOpen, setIsModalOpen] = useState(false);
-    const [category, setCategory] = useState(OUTFLOW_CATEGORIES[0]);
-    const [buildingId, setBuildingId] = useState("");
-    const [unitId, setUnitId] = useState("");
-    const [amount, setAmount] = useState("");
-    const [description, setDescription] = useState("");
-    const [entryDate, setEntryDate] = useState(todayISO());
-    const [workerName, setWorkerName] = useState("");
-    const [hoursWorked, setHoursWorked] = useState("");
-    const [quantity, setQuantity] = useState("");
-    const [vendor, setVendor] = useState("");
-    const [receiptFile, setReceiptFile] = useState<File | null>(null);
+    /** Starting values for the shared expense form; it is remounted for each opening. */
+    const [formInitial, setFormInitial] = useState<ExpenseFormInitial>({});
+    const [formKey, setFormKey] = useState(0);
     const [isSaving, setIsSaving] = useState(false);
     const submitGuard = useSubmitGuard(); // ignore a double tap on Save (§7.3)
     const { uploadFile, uploadProgress, isUploading, resetProgress } = useUploadWithProgress();
 
-    const resetForm = () => {
+    const openModal = () => {
         // Start from the building used last time on this device (§6.3), if it still exists.
         const lastBuilding = rememberedBuilding();
-        setCategory(OUTFLOW_CATEGORIES[0]); setBuildingId(buildings.some(b => b.id === lastBuilding) ? lastBuilding : ""); setUnitId("");
-        setAmount(""); setDescription(""); setEntryDate(todayISO());
-        setWorkerName(""); setHoursWorked(""); setQuantity(""); setVendor("");
-        setReceiptFile(null); resetProgress();
-    };
-
-    const openModal = () => {
-        resetForm();
+        setFormInitial({ category: "Labour", date: todayISO(), buildingId: buildings.some(b => b.id === lastBuilding) ? lastBuilding : "" });
+        setFormKey(k => k + 1);
+        resetProgress();
         setIsModalOpen(true);
     };
 
-    const buildingUnits = useMemo(
-        () => allUnits.filter(u => !buildingId || u.buildingId === buildingId),
-        [allUnits, buildingId]
-    );
-
-
-    const handleSubmit = (e: React.FormEvent) => submitGuard(async () => {
-        e.preventDefault();
-        if (!amount || Number(amount) <= 0) { toast.error("Enter a valid amount."); return; }
-        if (isDayClosed(dayCloses, entryDate || todayISO())) { toast.error("That day is closed. Ask the admin to reopen it, or pick another date."); return; }
+    // An outflow in the Daily Ledger is the same thing as an Expense: both
+    // documents come from `buildExpenseWrite` (same category label, §4.1),
+    // cross-linked via `expenseId` / `dailyLedgerId` so soft-delete cascades,
+    // and committed in ONE batch with pre-minted ids.
+    const handleSubmit = (v: ExpenseFormValues) => submitGuard(async () => {
+        if (!v.amount || v.amount <= 0) { toast.error("Enter a valid amount."); return; }
+        const date = v.date || todayISO();
+        if (isDayClosed(dayCloses, date)) { toast.error("That day is closed. Ask the admin to reopen it, or pick another date."); return; }
         setIsSaving(true);
         try {
             // Upload receipt image first (if any). Fail-safe: entry still saves without it if upload fails.
             let receiptUrl = "";
-            if (receiptFile) {
+            if (v.receipt) {
                 try {
-                    receiptUrl = await uploadFile(`daily_ledger_receipts/${Date.now()}_${receiptFile.name}`, receiptFile);
+                    receiptUrl = await uploadFile(`daily_ledger_receipts/${Date.now()}_${v.receipt.name}`, v.receipt);
                 } catch (upErr) {
                     console.warn("Receipt upload failed, saving entry without it", upErr);
                 }
             }
 
-            const bldg = buildings.find(b => b.id === buildingId);
-            const unit = allUnits.find(u => u.id === unitId);
-            const payload: Record<string, unknown> = {
-                date: entryDate || todayISO(),
-                direction: "outflow",
-                category,
-                buildingId: buildingId || "",
-                buildingName: bldg?.name || "General",
-                unitId: unitId || "",
-                unitNumber: unit?.unitNumber || "",
-                tenantName: unit?.tenantName || "",
-                amount: Number(amount),
-                description: description || "",
-                ...(receiptUrl ? { receiptUrl } : {}),
-                createdBy: currentUserEmail || "",
-                createdAt: new Date().toISOString(),
-            };
-            if (category === "labour") {
-                payload.workerName = workerName || "";
-                payload.hoursWorked = hoursWorked ? Number(hoursWorked) : 0;
-            }
-            if (category === "material") {
-                payload.quantity = quantity ? Number(quantity) : 0;
-                payload.vendor = vendor || "";
-            }
-
-            // An outflow in the Daily Ledger is the same thing as an Expense.
-            // Mirror it to the `expenses` collection so it appears in the
-            // Expenses tab, fund summary and reports. Both docs are linked
-            // via `expenseId` / `dailyLedgerId` so soft-delete cascades.
-            // Pre-minted ids let the dailyLedger row, the expense mirror, and
-            // the back-link commit in ONE atomic batch (Phase 4, Unit A).
+            const bldg = buildings.find(b => b.id === v.buildingId);
             const ledgerRef = doc(collection(db, COL.dailyLedger));
             const expenseRef = doc(collection(db, COL.expenses));
-            const batch = writeBatch(db);
-            batch.set(ledgerRef, { ...payload, expenseId: expenseRef.id });
-            batch.set(expenseRef, {
-                amount: Number(amount),
-                category,
-                description: description || category,
-                date: entryDate || todayISO(),
-                buildingId: buildingId || "",
+            const { expense, ledger } = buildExpenseWrite({
+                expenseId: expenseRef.id,
+                ledgerId: ledgerRef.id,
+                amount: v.amount,
+                category: v.category,
+                description: v.description,
+                date,
+                buildingId: v.buildingId,
                 buildingName: bldg?.name || "General",
-                dailyLedgerId: ledgerRef.id,
-                source: "dailyLedger",
-                ...(receiptUrl ? { receiptUrl } : {}),
+                receiptUrl,
+                ...v.details,
                 createdBy: currentUserEmail || "",
-                createdAt: new Date().toISOString(),
+                now: new Date().toISOString(),
+                source: "dailyLedger",
             });
+            const batch = writeBatch(db);
+            batch.set(ledgerRef, ledger);
+            batch.set(expenseRef, expense);
             const outcome = await commitOrQueue(batch.commit());
 
             setIsModalOpen(false);
-            resetForm();
             toast.success(savedMessage(outcome, "Outflow saved (also in Expenses)."));
         } catch (err) {
             console.error(err);
@@ -359,93 +315,22 @@ export function DailyLedgerTab({ entries, buildings, allUnits, currentUserEmail,
             {/* Entry Modal */}
             <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)}>
                 <h3 className="text-lg font-bold text-gray-800">➖ Outflow Entry</h3>
-                <form onSubmit={handleSubmit} className="space-y-3 mt-4">
-                    <div className="grid grid-cols-2 gap-3">
-                        <div>
-                            <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Date</label>
-                            <input type="date" value={entryDate} onChange={(e) => setEntryDate(e.target.value)} required className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm" />
-                        </div>
-                        <div>
-                            <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Amount (₹) *</label>
-                            <input type="number" inputMode="decimal" min="1" required value={amount} onChange={(e) => setAmount(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm" />
-                        </div>
-                    </div>
-
-                    <div>
-                        <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Type</label>
-                        <select value={category} onChange={(e) => setCategory(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm capitalize">
-                            {OUTFLOW_CATEGORIES.map(c => (
-                                <option key={c} value={c} className="capitalize">{c}</option>
-                            ))}
-                        </select>
-                    </div>
-
-
-                    <div>
-                        <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Building</label>
-                        <select value={buildingId} onChange={(e) => { setBuildingId(e.target.value); setUnitId(""); rememberBuilding(e.target.value); }} className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm">
-                            <option value="">General (no building)</option>
-                            {buildings.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
-                        </select>
-                    </div>
-
-                    {buildingId && (
-                        <div>
-                            <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Apartment / Unit</label>
-                            <select value={unitId} onChange={(e) => setUnitId(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm">
-                                <option value="">(No specific unit)</option>
-                                {buildingUnits.map(u => (
-                                    <option key={u.id} value={u.id}>{u.unitNumber}{u.tenantName ? ` — ${u.tenantName}` : ""}</option>
-                                ))}
-                            </select>
-                        </div>
-                    )}
-
-
-                    {category === "labour" && (
-                        <div className="grid grid-cols-2 gap-3">
-                            <div>
-                                <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Worker Name</label>
-                                <input type="text" value={workerName} onChange={(e) => setWorkerName(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm" placeholder="e.g. Ramesh" />
-                            </div>
-                            <div>
-                                <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Hours</label>
-                                <input type="number" inputMode="decimal" min="0" step="0.5" value={hoursWorked} onChange={(e) => setHoursWorked(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm" />
-                            </div>
-                        </div>
-                    )}
-
-                    {category === "material" && (
-                        <div className="grid grid-cols-2 gap-3">
-                            <div>
-                                <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Qty</label>
-                                <input type="number" inputMode="decimal" min="0" value={quantity} onChange={(e) => setQuantity(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm" />
-                            </div>
-                            <div>
-                                <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Vendor</label>
-                                <input type="text" value={vendor} onChange={(e) => setVendor(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm" placeholder="e.g. Local hardware" />
-                            </div>
-                        </div>
-                    )}
-
-                    <div>
-                        {/* Photos only: Daily rows show the receipt as an image thumbnail. */}
-                        <ReceiptPicker file={receiptFile} onChange={setReceiptFile} allowPdf={false} label="📷 Receipt / Bill Image (optional)" />
-                        <UploadProgressBar progress={uploadProgress} />
-                    </div>
-
-                    <div>
-                        <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Description</label>
-                        <textarea rows={2} value={description} onChange={(e) => setDescription(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm" placeholder="Optional notes" />
-                    </div>
-
-                    <div className="flex gap-2 pt-2 sticky bottom-0 bg-white pb-1">
-                        <button type="button" onClick={() => setIsModalOpen(false)} className="flex-1 py-2 border border-gray-300 rounded-md text-sm text-gray-600">Cancel</button>
-                        <button type="submit" disabled={isSaving || isUploading} className="flex-1 py-2 rounded-md text-sm font-medium text-white bg-red-600 hover:bg-red-700 disabled:bg-red-400">
-                            {isUploading ? "Uploading..." : isSaving ? "Saving..." : "Save Entry"}
-                        </button>
-                    </div>
-                </form>
+                <ExpenseForm
+                    key={formKey}
+                    initial={formInitial}
+                    buildings={buildings}
+                    units={allUnits}
+                    onSubmit={handleSubmit}
+                    onCancel={() => setIsModalOpen(false)}
+                    submitLabel={isUploading ? "Uploading..." : "Save Entry"}
+                    isSaving={isSaving || isUploading}
+                    descriptionRequired={false}
+                    descriptionPlaceholder="Optional notes"
+                    // Photos only: Daily rows show the receipt as an image thumbnail.
+                    receipt={{ allowPdf: false, label: "📷 Receipt / Bill Image (optional)" }}
+                    footer={<UploadProgressBar progress={uploadProgress} />}
+                    submitClassName="bg-red-600 hover:bg-red-700 disabled:bg-red-400"
+                />
             </Modal>
         </div>
     );
@@ -465,7 +350,7 @@ function EntryRow({ entry, onDelete, onSetMode, locked, compact }: {
             <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 flex-wrap">
                     <span className={`text-[10px] font-bold uppercase px-1.5 py-0.5 rounded ${isInflow ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}>
-                        {isInflow ? "IN" : "OUT"} · {entry.category}
+                        {isInflow ? "IN" : "OUT"} · {isInflow ? entry.category : normalizeExpenseCategory(entry.category)}
                     </span>
                     {isInflow && entry.paymentMode && (
                         <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-gray-100 text-gray-600" title={entry.paymentReference || undefined}>

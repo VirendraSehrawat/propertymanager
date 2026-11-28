@@ -401,6 +401,8 @@ export default function AdminDashboard() {
                         dailyLedgerEntries={dailyLedgerEntries}
                         dayCloses={dayCloses}
                         currentUserEmail={user?.email || "admin"}
+                        buildings={buildings}
+                        units={allUnits}
                     />
                 )}
 

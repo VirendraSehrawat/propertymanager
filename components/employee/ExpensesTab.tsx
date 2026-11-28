@@ -3,12 +3,13 @@
 import { useState } from "react";
 import { doc, updateDoc, addDoc, collection, deleteDoc, deleteField, writeBatch } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import { Modal, ReceiptPicker, askReason, confirmAction, toast } from "@/components/ui";
+import { Modal, askReason, confirmAction, toast } from "@/components/ui";
+import { ExpenseForm, type ExpenseFormInitial, type ExpenseFormValues } from "@/components/expenses/ExpenseForm";
 import { useUploadWithProgress, UploadProgressBar } from "@/lib/useUpload";
-import { calculateFundSummary, filterExpenses, buildSettlementUpdate, EXPENSE_CATEGORIES, categoryEmoji, expenseCategoriesIn, searchExpenses } from "@/lib/expenses";
+import { calculateFundSummary, filterExpenses, buildSettlementUpdate, categoryEmoji, expenseCategoriesIn, normalizeExpenseCategory, searchExpenses } from "@/lib/expenses";
 import { buildExpenseEdit, buildExpenseWrite, closedDayError, expenseEditError, softDeletePatch, todayLocal } from "@/lib/expenseWrite";
 import type { DayClose } from "@/lib/dayClose";
-import { rememberBuilding, rememberedBuilding } from "@/lib/prefs";
+import { rememberedBuilding } from "@/lib/prefs";
 import type { Allocation, Building, Expense } from "@/types";
 import { useSubmitGuard } from "@/lib/useSubmitGuard";
 import { commitOrQueue, savedMessage } from "@/lib/offlineQueue";
@@ -20,6 +21,8 @@ interface ExpensesTabProps {
     allExpenses: Expense[];
     allAllocations: Allocation[];
     buildings: Building[];
+    /** Units for the expense form's unit picker (optional). */
+    units?: { id: string; unitNumber: string; buildingId?: string; tenantName?: string }[];
     userEmail: string;
     /** End-of-day closes — expenses can't be added to or deleted from a closed day. */
     dayCloses?: DayClose[];
@@ -34,22 +37,19 @@ interface ExpensesTabProps {
  * outflow (with cross-linked `expenseId`/`dailyLedgerId` for cascading
  * soft-deletes) so the Daily Ledger view stays consistent.
  */
-export function ExpensesTab({ allExpenses, allAllocations, buildings, userEmail, dayCloses = [] }: ExpensesTabProps) {
+export function ExpensesTab({ allExpenses, allAllocations, buildings, units, userEmail, dayCloses = [] }: ExpensesTabProps) {
     const { uploadFile, uploadProgress, isUploading } = useUploadWithProgress();
 
     const getBuildingName = (buildingId: string) => buildings.find((b) => b.id === buildingId)?.name || "Unknown";
 
-    // --- Expense modal ---
+    // --- Expense modal (the shared ExpenseForm, §4.1) ---
     const [isExpenseModalOpen, setIsExpenseModalOpen] = useState(false);
-    const [expenseAmount, setExpenseAmount] = useState("");
-    const [expenseCategory, setExpenseCategory] = useState("Maintenance");
-    const [expenseDesc, setExpenseDesc] = useState("");
-    const [expenseDate, setExpenseDate] = useState("");
-    const [expenseBuilding, setExpenseBuilding] = useState("");
-    const [expenseReceipt, setExpenseReceipt] = useState<File | null>(null);
     const [isSubmittingExpense, setIsSubmittingExpense] = useState(false);
     /** Set while the modal edits an existing expense (§4.9) instead of adding one. */
     const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
+    /** Starting values for a new expense; the form is remounted for each opening. */
+    const [newExpenseInitial, setNewExpenseInitial] = useState<ExpenseFormInitial>({});
+    const [formKey, setFormKey] = useState(0);
     const submitGuard = useSubmitGuard(); // ignore a double tap on Log Expense (§7.3)
 
     // --- Allocation modal ---
@@ -73,42 +73,25 @@ export function ExpensesTab({ allExpenses, allAllocations, buildings, userEmail,
     const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
     const resetPaging = () => setVisibleCount(PAGE_SIZE);
 
-    const resetExpenseForm = () => {
-        setEditingExpense(null);
-        setExpenseAmount("");
-        setExpenseDesc("");
-        setExpenseCategory("Maintenance");
-        setExpenseDate("");
-        setExpenseBuilding("");
-        setExpenseReceipt(null);
-    };
-
     const closeExpenseModal = () => {
         setIsExpenseModalOpen(false);
-        resetExpenseForm();
+        setEditingExpense(null);
     };
 
     const openEditExpense = (exp: Expense) => {
         const blocked = expenseEditError(exp, { amount: Number(exp.amount), description: exp.description || "-", date: exp.date }, dayCloses);
         if (blocked) { toast.error(blocked); return; }
         setEditingExpense(exp);
-        setExpenseAmount(String(exp.amount ?? ""));
-        // Old Daily outflows were saved lower-case ("labour"); show the matching list entry when there is one.
-        const known = EXPENSE_CATEGORIES.find((c) => c.value.toLowerCase() === (exp.category || "").toLowerCase());
-        setExpenseCategory(known ? known.value : exp.category || "Other");
-        setExpenseDesc(exp.description || "");
-        setExpenseDate(exp.date || todayLocal());
-        setExpenseBuilding(exp.buildingId || "");
-        setExpenseReceipt(null);
+        setFormKey((k) => k + 1);
         setIsExpenseModalOpen(true);
     };
 
     const openAddExpense = () => {
-        resetExpenseForm();
-        setIsExpenseModalOpen(true);
-        setExpenseDate(todayLocal());
         const lastBuilding = rememberedBuilding();
-        setExpenseBuilding(buildings.some((b) => b.id === lastBuilding) ? lastBuilding : "");
+        setEditingExpense(null);
+        setNewExpenseInitial({ date: todayLocal(), buildingId: buildings.some((b) => b.id === lastBuilding) ? lastBuilding : "" });
+        setFormKey((k) => k + 1);
+        setIsExpenseModalOpen(true);
     };
 
     const openAddAllocation = () => {
@@ -134,35 +117,34 @@ export function ExpensesTab({ allExpenses, allAllocations, buildings, userEmail,
         setAllocBuilding("");
     };
 
+    const uploadReceipt = (file: File) => uploadFile(`expense_receipts/${new Date().getTime()}_${file.name}`, file);
+
     // Writes to `expenses` and mirrors to `dailyLedger` in ONE batch with
     // pre-minted ids, cross-linked (`expenses.dailyLedgerId` <-> `dailyLedger.expenseId`)
     // so soft-delete cascades across both and a dropped connection never
     // leaves half an expense behind.
-    const handleSaveExpense = (e: React.FormEvent) => submitGuard(async () => {
-        e.preventDefault();
-        if (!expenseAmount || !expenseDesc) return;
-        const dateStr = expenseDate || todayLocal();
-        if (editingExpense) return saveExpenseEdit(editingExpense, dateStr);
+    const handleSaveExpense = (v: ExpenseFormValues) => submitGuard(async () => {
+        if (!v.amount || !v.description.trim()) return;
+        const dateStr = v.date || todayLocal();
+        if (editingExpense) return saveExpenseEdit(editingExpense, v, dateStr);
         const closed = closedDayError(dateStr, dayCloses);
         if (closed) { toast.error(closed); return; }
         setIsSubmittingExpense(true);
         try {
-            let receiptUrl = "";
-            if (expenseReceipt) {
-                receiptUrl = await uploadFile(`expense_receipts/${new Date().getTime()}_${expenseReceipt.name}`, expenseReceipt);
-            }
+            const receiptUrl = v.receipt ? await uploadReceipt(v.receipt) : "";
             const expenseRef = doc(collection(db, "expenses"));
             const ledgerRef = doc(collection(db, "dailyLedger"));
             const { expense, ledger } = buildExpenseWrite({
                 expenseId: expenseRef.id,
                 ledgerId: ledgerRef.id,
-                amount: Number(expenseAmount),
-                category: expenseCategory,
-                description: expenseDesc,
+                amount: v.amount,
+                category: v.category,
+                description: v.description,
                 date: dateStr,
-                buildingId: expenseBuilding,
-                buildingName: expenseBuilding ? getBuildingName(expenseBuilding) : "General",
+                buildingId: v.buildingId,
+                buildingName: v.buildingId ? getBuildingName(v.buildingId) : "General",
                 receiptUrl,
+                ...v.details,
                 createdBy: userEmail,
                 now: new Date().toISOString(),
             });
@@ -183,22 +165,21 @@ export function ExpensesTab({ allExpenses, allAllocations, buildings, userEmail,
 
     // Edits the expense and its Daily-ledger mirror in one batch; the old values
     // are kept in `editHistory` (§4.9). Settled expenses and closed days are refused.
-    const saveExpenseEdit = async (exp: Expense, dateStr: string) => {
+    const saveExpenseEdit = async (exp: Expense, v: ExpenseFormValues, dateStr: string) => {
         const input = {
-            amount: Number(expenseAmount),
-            category: expenseCategory,
-            description: expenseDesc,
+            amount: v.amount,
+            category: v.category,
+            description: v.description,
             date: dateStr,
-            buildingId: expenseBuilding,
-            buildingName: expenseBuilding ? getBuildingName(expenseBuilding) : "General",
+            buildingId: v.buildingId,
+            buildingName: v.buildingId ? getBuildingName(v.buildingId) : "General",
+            ...v.details,
         };
         const blocked = expenseEditError(exp, input, dayCloses);
         if (blocked) { toast.error(blocked); return; }
         setIsSubmittingExpense(true);
         try {
-            const receiptUrl = expenseReceipt
-                ? await uploadFile(`expense_receipts/${new Date().getTime()}_${expenseReceipt.name}`, expenseReceipt)
-                : undefined;
+            const receiptUrl = v.receipt ? await uploadReceipt(v.receipt) : undefined;
             const edit = buildExpenseEdit(exp, { ...input, receiptUrl }, userEmail, new Date().toISOString());
             if (!edit) { toast.success("Nothing changed."); closeExpenseModal(); return; }
             const batch = writeBatch(db);
@@ -206,7 +187,7 @@ export function ExpensesTab({ allExpenses, allAllocations, buildings, userEmail,
             if (exp.dailyLedgerId && edit.ledgerPatch) batch.update(doc(db, "dailyLedger", exp.dailyLedgerId), edit.ledgerPatch);
             const outcome = await commitOrQueue(batch.commit());
             closeExpenseModal();
-            toast.success(savedMessage(outcome, `Expense updated (${edit.changed.filter((k) => k !== "buildingName").join(", ")}).`));
+            toast.success(savedMessage(outcome, `Expense updated (${edit.changed.filter((k) => k !== "buildingName" && k !== "unitNumber").join(", ")}).`));
         } catch (error) {
             console.error(error);
             toast.error("Failed to update expense.");
@@ -501,7 +482,7 @@ export function ExpensesTab({ allExpenses, allAllocations, buildings, userEmail,
                         if (scoped.length === 0) return null;
                         const byCat = new Map<string, { total: number; count: number }>();
                         scoped.forEach((e) => {
-                            const key = e.category || "Other";
+                            const key = normalizeExpenseCategory(e.category);
                             const prev = byCat.get(key) || { total: 0, count: 0 };
                             byCat.set(key, { total: prev.total + Number(e.amount || 0), count: prev.count + 1 });
                         });
@@ -570,7 +551,7 @@ export function ExpensesTab({ allExpenses, allAllocations, buildings, userEmail,
                                         <div key={exp.id} className={`py-3 flex justify-between items-start gap-3 ${exp.settled ? "opacity-70" : ""}`}>
                                             <div>
                                                 <div className="flex items-center gap-2 flex-wrap">
-                                                    <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-100 text-amber-700">{categoryEmoji(exp.category)} {exp.category}</span>
+                                                    <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-100 text-amber-700">{categoryEmoji(exp.category)} {normalizeExpenseCategory(exp.category)}</span>
                                                     {exp.settled ? (
                                                         <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-green-100 text-green-700">✓ Settled</span>
                                                     ) : (
@@ -643,41 +624,22 @@ export function ExpensesTab({ allExpenses, allAllocations, buildings, userEmail,
             <Modal isOpen={isExpenseModalOpen} onClose={closeExpenseModal}>
                 <h3 className="text-lg font-bold text-gray-800">{editingExpense ? "✏️ Edit Expense" : "💰 Log Expense"}</h3>
                 {editingExpense && <p className="text-xs text-gray-500 mt-1">The Daily ledger entry is updated too, and the old values are kept in the history.</p>}
-                <form onSubmit={handleSaveExpense} className="space-y-3 mt-3">
-                    <div>
-                        <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Amount (₹) *</label>
-                        <input type="number" inputMode="decimal" required min="1" value={expenseAmount} onChange={(e) => setExpenseAmount(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm" placeholder="e.g. 500" />
-                    </div>
-                    <div>
-                        <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Category</label>
-                        <select value={expenseCategory} onChange={(e) => setExpenseCategory(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm">
-                            {EXPENSE_CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.emoji} {c.value}</option>)}
-                            {/* Keep an old category that isn't in the list, so editing doesn't silently change it. */}
-                            {!EXPENSE_CATEGORIES.some((c) => c.value === expenseCategory) && <option value={expenseCategory}>{categoryEmoji(expenseCategory)} {expenseCategory}</option>}
-                        </select>
-                    </div>
-                    <div>
-                        <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Building</label>
-                        <select value={expenseBuilding} onChange={(e) => { setExpenseBuilding(e.target.value); rememberBuilding(e.target.value); }} className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm">
-                            <option value="">General (All Buildings)</option>
-                            {buildings.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-                        </select>
-                    </div>
-                    <div>
-                        <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Description *</label>
-                        <textarea required value={expenseDesc} onChange={(e) => setExpenseDesc(e.target.value)} rows={2} className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm" placeholder="What was the expense for?" />
-                    </div>
-                    <div>
-                        <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Date</label>
-                        <input type="date" value={expenseDate} onChange={(e) => setExpenseDate(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm" />
-                    </div>
-                    <ReceiptPicker file={expenseReceipt} onChange={setExpenseReceipt} currentUrl={editingExpense?.receiptUrl} />
-                    {isUploading && <UploadProgressBar progress={uploadProgress} />}
-                    <div className="flex gap-2 pt-2 sticky bottom-0 bg-white pb-1">
-                        <button type="button" onClick={closeExpenseModal} className="flex-1 py-2 border border-gray-300 rounded-md text-sm text-gray-600">Cancel</button>
-                        <button type="submit" disabled={isSubmittingExpense || isUploading} className="flex-1 py-2 bg-amber-600 text-white rounded-md text-sm font-medium hover:bg-amber-700 disabled:bg-amber-400">{isSubmittingExpense ? "Saving..." : editingExpense ? "Save Changes" : "Log Expense"}</button>
-                    </div>
-                </form>
+                <ExpenseForm
+                    key={formKey}
+                    initial={editingExpense ? {
+                        amount: editingExpense.amount, category: editingExpense.category, date: editingExpense.date || todayLocal(),
+                        buildingId: editingExpense.buildingId, unitId: editingExpense.unitId, description: editingExpense.description,
+                        workerName: editingExpense.workerName, hoursWorked: editingExpense.hoursWorked, quantity: editingExpense.quantity, vendor: editingExpense.vendor,
+                    } : newExpenseInitial}
+                    buildings={buildings}
+                    units={units}
+                    onSubmit={handleSaveExpense}
+                    onCancel={closeExpenseModal}
+                    submitLabel={editingExpense ? "Save Changes" : "Log Expense"}
+                    isSaving={isSubmittingExpense || isUploading}
+                    receipt={{ allowPdf: true, currentUrl: editingExpense?.receiptUrl }}
+                    footer={isUploading ? <UploadProgressBar progress={uploadProgress} /> : null}
+                />
             </Modal>
         </div>
     );

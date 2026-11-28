@@ -10,10 +10,11 @@
 import { buildMeterRound, type RoundUnit } from "@/lib/meterRound";
 import { daysBetween, invoiceYm, rentDueDate, startOfDay, ymOf } from "@/lib/paymentDue";
 import { followUpStatus, type FollowUp, type FollowUpPayment, type PromiseState } from "@/lib/followUp";
+import { upcomingMoveOuts } from "@/lib/moveOuts";
 
 /** Tickets open longer than this many days show up in Today. */
 export const STALE_TICKET_DAYS = 3;
-/** Leases ending within this many days show up in Today. */
+/** Leases ending (or notice move-outs) within this many days show up in Today. */
 export const LEASE_END_DAYS = 7;
 
 export interface TodayUnit extends RoundUnit {
@@ -23,6 +24,8 @@ export interface TodayUnit extends RoundUnit {
     tenantPhone?: string;
     paymentDay?: number;
     leaseEnd?: string;
+    /** YYYY-MM-DD the tenant gave notice to leave (§3.8). */
+    plannedMoveOut?: string;
     followUps?: FollowUp[];
 }
 
@@ -73,7 +76,18 @@ export type TodayItem =
           promiseState?: Extract<PromiseState, "dueToday" | "broken">;
       }
     | { kind: "ticket"; key: string; ticketId: string; unitNumber: string; description: string; status: string; ageDays: number }
-    | { kind: "leaseEnd"; key: string; unitId: string; unitNumber: string; tenantName?: string; leaseEnd: string; daysLeft: number };
+    | {
+          kind: "leaseEnd";
+          key: string;
+          unitId: string;
+          unitNumber: string;
+          tenantName?: string;
+          /** The move-out date: the notice date when given, else the lease end. */
+          leaseEnd: string;
+          daysLeft: number;
+          /** "notice" when the tenant said when they leave (§3.8). */
+          source: "notice" | "lease";
+      };
 
 export type TodayGeneralItem =
     | { kind: "meterRound"; key: string; billingMonth: string; done: number; total: number; pending: number }
@@ -187,14 +201,9 @@ export function buildTodayList(args: {
         });
     }
 
-    // ── Leases ending within LEASE_END_DAYS (or already ended) on occupied units.
-    for (const u of units) {
-        if (u.status !== "occupied" || !u.leaseEnd) continue;
-        const end = new Date(u.leaseEnd);
-        if (Number.isNaN(end.getTime())) continue;
-        const daysLeft = daysBetween(now, end);
-        if (daysLeft > LEASE_END_DAYS) continue;
-        add(buildingOf(u.id), { kind: "leaseEnd", key: `lease:${u.id}`, unitId: u.id, unitNumber: u.unitNumber, tenantName: u.tenantName, leaseEnd: u.leaseEnd, daysLeft });
+    // ── Move-outs within LEASE_END_DAYS (notice given or lease ending, or already passed) on occupied units.
+    for (const m of upcomingMoveOuts(units, now, LEASE_END_DAYS)) {
+        add(buildingOf(m.unitId), { kind: "leaseEnd", key: `lease:${m.unitId}`, unitId: m.unitId, unitNumber: m.unitNumber, tenantName: m.tenantName, leaseEnd: m.date, daysLeft: m.daysLeft, source: m.source });
     }
 
     // ── Meter round for this month, and drafts waiting to become invoices.

@@ -12,6 +12,8 @@
  */
 export const EXPENSE_CATEGORIES = [
     { value: "Maintenance", emoji: "🛠️" },
+    { value: "Labour", emoji: "🧑‍🔧" },
+    { value: "Material", emoji: "🧱" },
     { value: "Plumbing", emoji: "🚿" },
     { value: "Electrical", emoji: "⚡" },
     { value: "Painting", emoji: "🎨" },
@@ -34,10 +36,49 @@ export const EXPENSE_CATEGORIES = [
 
 export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number]["value"];
 
-/** Lookup helper — returns the emoji for a category, or 📝 as fallback. */
+/**
+ * Old values written before §4.1, when the Daily ➖ Outflow form had its own
+ * lower-case list and the Expenses tab lower-cased its category into the
+ * Daily ledger ("common area", "staff salary").
+ */
+export const LEGACY_CATEGORY_MAP: Readonly<Record<string, ExpenseCategory>> = {
+    labour: "Labour",
+    labor: "Labour",
+    material: "Material",
+    materials: "Material",
+    utilities: "Utilities (Building)",
+    repair: "Maintenance",
+    repairs: "Maintenance",
+    other: "Other",
+};
+
+/**
+ * The canonical label for a stored category: exact labels are kept, old Daily
+ * values and lower-cased copies map to their label, anything unknown is kept
+ * as typed (trimmed), and an empty category becomes "Other".
+ */
+export function normalizeExpenseCategory(raw: string | undefined | null): string {
+    const trimmed = String(raw ?? "").trim();
+    if (!trimmed) return "Other";
+    const lower = trimmed.toLowerCase();
+    const label = EXPENSE_CATEGORIES.find(c => c.value.toLowerCase() === lower);
+    if (label) return label.value;
+    return LEGACY_CATEGORY_MAP[lower] ?? trimmed;
+}
+
+/** Lookup helper — returns the emoji for a category (old spellings included), or 📝 as fallback. */
 export function categoryEmoji(category: string | undefined): string {
-    const match = EXPENSE_CATEGORIES.find(c => c.value === category);
+    const label = normalizeExpenseCategory(category);
+    const match = EXPENSE_CATEGORIES.find(c => c.value === label);
     return match?.emoji || "📝";
+}
+
+/** Extra fields the expense form shows for a category (§4.1). */
+export function categoryFields(category: string): { worker: boolean; quantity: boolean; vendor: boolean } {
+    const label = normalizeExpenseCategory(category);
+    if (label === "Labour") return { worker: true, quantity: false, vendor: false };
+    if (label === "Material") return { worker: false, quantity: true, vendor: true };
+    return { worker: false, quantity: false, vendor: true };
 }
 
 export interface ExpenseLike {
@@ -129,7 +170,7 @@ export interface ExpenseSearch {
     query?: string;
     /** "" = all buildings, "general" = not tied to a building, else a building id. */
     buildingId?: string;
-    /** "" = all; compared case-insensitively so old lower-case Daily categories match too. */
+    /** "" = all; old spellings ("labour", "common area") match their label. */
     category?: string;
 }
 
@@ -152,10 +193,10 @@ const asAmount = (word: string): number | null => {
 
 export function searchExpenses<T extends SearchableExpense>(expenses: T[], search: ExpenseSearch): T[] {
     const words = norm(search.query).split(/\s+/).filter(Boolean);
-    const category = norm(search.category);
+    const category = search.category ? normalizeExpenseCategory(search.category) : "";
     return expenses.filter(e => {
         if (search.buildingId === "general" ? Boolean(e.buildingId) : search.buildingId && e.buildingId !== search.buildingId) return false;
-        if (category && norm(e.category) !== category) return false;
+        if (category && normalizeExpenseCategory(e.category) !== category) return false;
         if (words.length === 0) return true;
         const haystack = [e.description, e.category, e.buildingName || "General", e.createdBy, e.date].map(norm).join(" ");
         return words.every(w => {
@@ -166,12 +207,25 @@ export function searchExpenses<T extends SearchableExpense>(expenses: T[], searc
     });
 }
 
-/** Distinct categories present in the list (case-insensitive), for the filter dropdown. */
+/** Distinct categories present in the list (old spellings folded into their label), for the filter dropdown. */
 export function expenseCategoriesIn(expenses: { category?: string }[]): string[] {
-    const seen = new Map<string, string>();
-    for (const e of expenses) {
-        const c = (e.category || "").trim();
-        if (c && !seen.has(c.toLowerCase())) seen.set(c.toLowerCase(), c);
-    }
-    return [...seen.values()].sort((a, b) => a.localeCompare(b));
+    const seen = new Set<string>();
+    for (const e of expenses) if ((e.category || "").trim()) seen.add(normalizeExpenseCategory(e.category));
+    return [...seen].sort((a, b) => a.localeCompare(b));
+}
+
+/**
+ * The category change `scripts/normalizeExpenseCategories.ts` would make to a
+ * stored row, or null when it is already a label. Daily-ledger inflows
+ * ("rent", …) aren't expense categories and are left alone, as are deleted rows.
+ */
+export function categoryFix(
+    row: { category?: string; direction?: string; deleted?: boolean },
+    collection: "expenses" | "dailyLedger",
+): { from: string; to: string } | null {
+    if (row.deleted) return null;
+    if (collection === "dailyLedger" && row.direction !== "outflow") return null;
+    const from = row.category ?? "";
+    const to = normalizeExpenseCategory(from);
+    return to === from ? null : { from, to };
 }

@@ -3,6 +3,7 @@
 import type { TodayItem, TodayList } from "@/lib/todayList";
 import { paymentReminderText, telLink, whatsAppLink } from "@/lib/contact";
 import { billingMonthLabel } from "@/lib/meterRound";
+import { moveOutWhen, parseLocalDate } from "@/lib/moveOuts";
 import type { HomeTabNavTarget } from "./HomeTab";
 
 interface TodayCardProps {
@@ -92,12 +93,12 @@ export function TodayCard({ today, onNavigate, onRecordPayment, remindedUnitIds,
                 </button>
             );
         }
-        const when = item.daysLeft < 0 ? `ended ${-item.daysLeft}d ago` : item.daysLeft === 0 ? "ends today" : `ends in ${item.daysLeft}d`;
+        const when = moveOutWhen(item);
         return (
             <button key={item.key} type="button" onClick={() => (onOpenMoveOutChecklist ? onOpenMoveOutChecklist(item.unitId) : onNavigate("checklist"))} className="w-full text-left px-4 py-2.5 flex justify-between items-center gap-3 hover:bg-pink-50 transition">
                 <div className="min-w-0">
-                    <p className="font-bold text-gray-900 text-sm">📦 {item.unitNumber} <span className="text-[10px] font-medium text-pink-700">lease {when}</span></p>
-                    <p className="text-[11px] text-gray-600 truncate">{item.tenantName || "—"} · {new Date(item.leaseEnd).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</p>
+                    <p className="font-bold text-gray-900 text-sm">📦 {item.unitNumber} <span className="text-[10px] font-medium text-pink-700">{when}</span></p>
+                    <p className="text-[11px] text-gray-600 truncate">{item.tenantName || "—"} · {parseLocalDate(item.leaseEnd)?.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</p>
                 </div>
                 <span className="text-[11px] font-bold text-pink-700 shrink-0">📋 Move-out checklist →</span>
             </button>

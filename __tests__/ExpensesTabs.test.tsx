@@ -34,6 +34,7 @@ vi.mock("firebase/firestore", () => ({
 
 import { ExpensesTab } from "@/components/employee/ExpensesTab";
 import { AdminExpensesTab } from "@/components/admin/AdminExpensesTab";
+import { DailyLedgerTab } from "@/components/employee/DailyLedgerTab";
 import { DialogHost } from "@/components/ui";
 import { updateDoc } from "firebase/firestore";
 
@@ -175,7 +176,7 @@ describe("Employee Expenses tab — edit (§4.9)", () => {
                 amount: 350, editedBy: "e@x.com",
                 editHistory: [expect.objectContaining({ by: "e@x.com", previous: { amount: 300 } })],
             }) }),
-            expect.objectContaining({ op: "update", ref: { col: "dailyLedger", id: "L-a" }, data: expect.objectContaining({ amount: 350, category: "plumbing" }) }),
+            expect.objectContaining({ op: "update", ref: { col: "dailyLedger", id: "L-a" }, data: expect.objectContaining({ amount: 350, category: "Plumbing" }) }),
         ]);
     });
 
@@ -187,15 +188,16 @@ describe("Employee Expenses tab — edit (§4.9)", () => {
         expect(batches).toHaveLength(0);
     });
 
-    it("keeps an old lower-case category instead of changing it", async () => {
+    it("fixes an old lower-case category to its label when edited (§4.1)", async () => {
         const user = userEvent.setup();
         render(<ExpensesTab allExpenses={[exp("a", 300, { category: "labour" })]} allAllocations={[]} buildings={[]} userEmail="e@x.com" />);
         await user.click(screen.getByRole("button", { name: "Edit expense" }));
         await user.type(screen.getByPlaceholderText("What was the expense for?"), " (2 days)");
         await user.click(screen.getByRole("button", { name: "Save Changes" }));
         const patch = batches[0][0].data;
-        expect(patch.category).toBe("labour");
-        expect(patch.editHistory).toEqual([expect.objectContaining({ previous: { description: "Job a" } })]);
+        expect(patch.category).toBe("Labour");
+        expect(patch.editHistory).toEqual([expect.objectContaining({ previous: { category: "labour", description: "Job a" } })]);
+        expect(batches[0][1].data.category).toBe("Labour");
     });
 
     it("offers no edit on settled expenses and refuses closed days", async () => {
@@ -260,5 +262,64 @@ describe("Receipt picker (§4.2)", () => {
         expect(screen.getByText("bill.pdf")).toBeInTheDocument();
         await user.click(screen.getByRole("button", { name: "✕ Remove" }));
         expect(screen.queryByText("bill.pdf")).toBeNull();
+    });
+});
+
+describe("One expense form everywhere (§4.1)", () => {
+    const buildings = [{ id: "b1", name: "Block A" }];
+    const units = [{ id: "u1", unitNumber: "101", buildingId: "b1", tenantName: "Asha" }];
+
+    it("Daily ➖ Outflow saves Labour with worker details, same label in both documents", async () => {
+        const user = userEvent.setup();
+        render(<DailyLedgerTab entries={[]} buildings={buildings} allUnits={units} currentUserEmail="e@x.com" />);
+        await user.click(screen.getByRole("button", { name: "− Outflow" }));
+        expect(screen.getByLabelText("Category")).toHaveValue("Labour");
+        await user.type(screen.getByLabelText(/Amount/), "800");
+        await user.selectOptions(screen.getByLabelText("Building"), "b1");
+        await user.selectOptions(screen.getByLabelText("Apartment / Unit"), "u1");
+        await user.type(screen.getByLabelText("Worker name"), "Ramesh");
+        await user.type(screen.getByLabelText("Hours"), "6");
+        await user.click(screen.getByRole("button", { name: "Save Entry" }));
+
+        const [ledgerOp, expenseOp] = batches[0];
+        expect(ledgerOp).toMatchObject({ ref: { col: "dailyLedger" }, data: { category: "Labour", direction: "outflow", unitId: "u1", unitNumber: "101", tenantName: "Asha", workerName: "Ramesh", hoursWorked: 6, expenseId: expenseOp.ref.id } });
+        expect(expenseOp).toMatchObject({ ref: { col: "expenses" }, data: { category: "Labour", description: "Labour", unitId: "u1", workerName: "Ramesh", source: "dailyLedger", dailyLedgerId: ledgerOp.ref.id } });
+    });
+
+    it("shows quantity + vendor for Material and vendor for other categories", async () => {
+        const user = userEvent.setup();
+        render(<ExpensesTab allExpenses={[]} allAllocations={[]} buildings={[]} userEmail="e@x.com" />);
+        await user.click(screen.getByRole("button", { name: "+ Add" }));
+        expect(screen.getByLabelText("Paid to / vendor")).toBeInTheDocument();
+        expect(screen.queryByLabelText("Worker name")).toBeNull();
+        await user.selectOptions(screen.getByLabelText("Category"), "Material");
+        expect(screen.getByLabelText("Qty")).toBeInTheDocument();
+        expect(screen.getByLabelText("Vendor")).toBeInTheDocument();
+    });
+
+    it("Admin uses the same form, with building and the label in both documents", async () => {
+        const user = userEvent.setup();
+        render(<AdminExpensesTab expenses={[]} currentUserEmail="a@x.com" buildings={buildings} units={units} />);
+        await user.click(screen.getByRole("button", { name: "+ Record Expense" }));
+        await user.type(screen.getByPlaceholderText("e.g. 1500"), "900");
+        await user.selectOptions(screen.getByLabelText("Category"), "Common Area");
+        await user.selectOptions(screen.getByLabelText("Building"), "b1");
+        await user.type(screen.getByPlaceholderText(/Describe expense/), "Corridor bulbs");
+        await user.click(screen.getByRole("button", { name: "Save Expense" }));
+        expect(batches[0].map(o => [o.ref.col, o.data.category, o.data.buildingName])).toEqual([
+            ["expenses", "Common Area", "Block A"],
+            ["dailyLedger", "Common Area", "Block A"],
+        ]);
+    });
+
+    it("groups old lower-case rows with their label in By Category", async () => {
+        const user = userEvent.setup();
+        const list = [exp("a", 300, { category: "labour" }), exp("b", 200, { category: "Labour" })];
+        render(<ExpensesTab allExpenses={list} allAllocations={[]} buildings={[]} userEmail="e@x.com" />);
+        await user.click(screen.getByRole("button", { name: "📅 Daily" }));
+        const breakdown = screen.getByText("📊 By Category").closest("details") as HTMLElement;
+        expect(within(breakdown).getByText(/1 category/)).toBeInTheDocument();
+        expect(within(breakdown).getByText("1 category · ₹500")).toBeInTheDocument();
+        expect(within(breakdown).getAllByText(/Labour/)).toHaveLength(1);
     });
 });

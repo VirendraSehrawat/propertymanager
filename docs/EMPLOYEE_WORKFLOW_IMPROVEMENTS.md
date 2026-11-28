@@ -18,13 +18,13 @@ where in the code it applies. Effort is marked **S** (under a day), **M** (a few
 
 ## Progress
 
-*Updated: 28 Nov 2026*
+*Updated: 28 Nov 2026 (3.8 and 4.1 finished)*
 
-**Done (27):** 1.1, 1.2, 1.3, 1.4, 1.6 · 2.1, 2.2, 2.3, 2.4, 2.5 · 3.1–3.5 · 4.2, 4.4, 4.5, 4.9, 4.13 · 6.1–6.4 · 7.1–7.3. Each is marked ✅ in its section with what shipped.
-**Partly done:** 3.6 (Today grouped by building), 3.8 (lease ends on Today, final bill after vacating), marked ◐.
+**Done (29):** 1.1, 1.2, 1.3, 1.4, 1.6 · 2.1, 2.2, 2.3, 2.4, 2.5 · 3.1–3.5, 3.8 · 4.1, 4.2, 4.4, 4.5, 4.9, 4.13 · 6.1–6.4 · 7.1–7.3. Each is marked ✅ in its section with what shipped.
+**Partly done:** 3.6 (Today grouped by building), marked ◐.
 Sections 1 (Collecting money) and 2 (Meter readings and invoicing) are complete except **1.5 Receipts**.
 
-**Next up:** rest of 3.8 (30-day look-ahead, pro-rated final bill), 4.1, 4.6, 5.1, 5.2.
+**Next up:** 4.6 (who paid and from where), 5.1, 5.2, 1.5 (receipts), 4.14.
 
 ---
 
@@ -322,23 +322,28 @@ did it and when; overdue ones show in red. Two entries are built in: **Meter rou
 showing the round's progress and any drafts to generate) and **Close day** (3.3).
 
 ### 3.8 Upcoming move-outs and lease ends — S
-> ◐ **Partly done (16–17 Nov 2026).**
-> - **Lease ends on Home → Today** (`lib/todayList.ts`, `components/employee/TodayCard.tsx`): occupied units whose
->   `leaseEnd` is within **7 days** (`LEASE_END_DAYS`) or already past show as *"📦 A-101 · lease ends in 3d"* under
->   their building. Tapping the row (**📋 Move-out checklist →**) opens the Checklist tab as a *move-out* checklist
->   with that unit already selected (28 Nov 2026).
-> - **Final bill after Remove Tenant** (`components/employee/modals/VacateInvoiceModal.tsx`, rules in
->   `lib/vacateInvoice.ts`): once the tenant is removed, a dialog offers to **update the unit's latest open invoice**
->   or **create a new final invoice**, with rent and electricity typed in by hand (*Skip* is allowed). The remove
->   confirmation shows the deposit, the deduction from the last move-out checklist and the refund due
->   (`buildVacatePlan`). Tests in `__tests__/vacate.test.tsx`; the steps are in Help and `BUSINESS_RULES.md`.
+> ✅ **Done (16 Nov – 28 Nov 2026).**
+> - **Notice given:** 🚪 *Moving out* in the tenant profile records `unit.plannedMoveOut` (+ who / when;
+>   `components/employee/MoveOutNoticeForm.tsx`). Cleared on vacate, transfer and a new tenant.
+> - **🗓 Coming up (30 days)** card on Home (`components/employee/ComingUpCard.tsx`, rules in `lib/moveOuts.ts`):
+>   occupied units with a notice date or lease end in the next 30 days (or already passed), soonest first; the notice
+>   wins over the lease end. Actions: **📋 Move-out checklist** and **👤 Profile**. Home → Today shows the same
+>   move-outs within 7 days; tapping one opens the Checklist tab as a *move-out* checklist for that unit.
+> - **Pro-rated final bill** after Remove Tenant (`VacateInvoiceModal`, `finalBillPlan` in `lib/vacateInvoice.ts`):
+>   move-out date + final meter reading. Rent is billed in advance per cycle (payment day → next payment day), so:
+>   cycle **not billed** → new *Final bill (Move-out)* for the days from the cycle start (or move-in) to the day before
+>   move-out; cycle **billed and open** → that invoice's full rent is reduced to the days stayed and the final
+>   electricity added; cycle **already paid** → electricity only, and the form shows the rent paid for unused days
+>   (refund with the deposit if agreed). Electricity = (final − last reading) × the unit's rate; a reading below the
+>   last one is refused. Amounts stay editable. Invoice and the unit's `lastMeterReading` (the next tenant's start)
+>   are written in one batch; the invoice keeps a `finalBill` record (dates, days, readings).
+> - **Ready for the next tenant:** vacating sets `readyForLet: false`; Units shows *🧹 Getting ready* and
+>   **✓ Mark ready for next tenant** (`readyAt` / `readyBy`), and the header counts *N vacant (M ready)*. Units vacated
+>   before this have no flag and count as ready.
+> - Earlier: remove confirmation with deposit / deduction / refund (`buildVacatePlan`); lease dates cleared on vacate.
 >
-> **Still open:**
-> - A **30-day look-ahead** (Today only shows 7 days), plus *notice given* (no field for it yet) and planned transfers.
-> - **Pro-rated rent and final meter reading** in the final bill. Today both amounts are typed by hand; reuse the
->   transfer invoice maths and the Meter tab's reading checks.
-> - After vacating, **mark the unit ready for the next tenant** (e.g. cleaning → ready), so Units and
->   Occupancy show which vacant units can be let.
+> Not done: *planned transfers* (there is no record of a transfer before it happens). Tests in
+> `__tests__/vacate.test.tsx` and `__tests__/moveOuts.test.tsx`; steps in Help §9b.
 
 **Problem.** `unit.leaseEnd` is stored but only shown in the admin area. The employee finds out about a
 move-out when the tenant leaves, so the move-out checklist, deposit deduction and final invoice are
@@ -399,6 +404,16 @@ Items, roughly in order of value:
 | **Planning and reporting** | 4.10, 4.11, 4.12, 4.13, 4.15 |
 
 ### 4.1 One place to add an expense — S/M
+> ✅ **Done (28 Nov 2026).** One form, `components/expenses/ExpenseForm.tsx`, used by Daily ➖ Outflow, Expenses
+> (add / edit) and Admin. One category list: `EXPENSE_CATEGORIES` now includes **Labour** and **Material**. Labour asks
+> for worker + hours, Material for qty + vendor, everything else for *paid to / vendor*; a unit picker appears once
+> a building is chosen (Admin and Expenses now have it too, and Admin gets a receipt). Both documents are built by
+> `buildExpenseWrite`, which stores the **same label** in `expenses` and `dailyLedger` (`normalizeExpenseCategory`)
+> plus the unit / worker / vendor details on both. *By category* in Expenses, Monthly and Admin folds old spellings
+> into their label, and editing an old row saves its label. Migration: `scripts/normalizeExpenseCategories.ts`
+> (dry run by default; `labour → Labour`, `material → Material`, `utilities → Utilities (Building)`,
+> `repair → Maintenance`, `other → Other`, lower-cased labels → label; inflows and deleted rows untouched; keeps
+> `categoryBefore`, `--revert` restores).
 **Problem.** The three forms above have different fields and categories. The Daily form writes
 `category: "labour"` (lower case, not in `EXPENSE_CATEGORIES`) into `expenses`, and the Expenses tab
 writes its category lower-cased into `dailyLedger` (`"common area"`, `"staff salary"`). So the
@@ -683,8 +698,8 @@ double tap or retry can't record the same cash twice.
 
 | Phase | Items | Outcome |
 |---|---|---|
-| **Quick wins (1 week)** | ✅ 1.1, ✅ 1.2, ✅ 1.4, ✅ 1.6, ✅ 2.2, ✅ 2.4, ✅ 3.1, ✅ 3.5, ◐ 3.8, ✅ 4.4, ✅ 4.5, ✅ 4.2, ✅ 4.9, ✅ 4.13, ✅ 6.3, ✅ 7.3 | Correct numbers, fewer data errors, faster daily use |
-| **Workflow (2–3 weeks)** | ✅ 1.3, 1.5, ✅ 2.1, ✅ 2.3, 4.1, 4.6, 4.14, ✅ 6.2 | One payment path, fast meter rounds, receipts |
+| **Quick wins (1 week)** | ✅ 1.1, ✅ 1.2, ✅ 1.4, ✅ 1.6, ✅ 2.2, ✅ 2.4, ✅ 3.1, ✅ 3.5, ✅ 3.8, ✅ 4.4, ✅ 4.5, ✅ 4.2, ✅ 4.9, ✅ 4.13, ✅ 6.3, ✅ 7.3 | Correct numbers, fewer data errors, faster daily use |
+| **Workflow (2–3 weeks)** | ✅ 1.3, 1.5, ✅ 2.1, ✅ 2.3, ✅ 4.1, 4.6, 4.14, ✅ 6.2 | One payment path, fast meter rounds, receipts |
 | **Structure (3–4 weeks)** | ✅ 3.2, ✅ 3.3, 3.6, 3.9, ✅ 6.1, ✅ 7.1, 4.3, 4.7, 4.12 | Today list grouped by building, tracked day close with owner digest, simpler navigation, faster load |
 | **Later** | ✅ 2.5, ✅ 3.4, 3.7, 3.10, 5.x, ✅ 7.2, 4.8, 4.10, 4.11, 4.15 | Routine calendar, ageing review, automation and offline support |
 
