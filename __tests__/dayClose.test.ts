@@ -5,6 +5,7 @@
 
 import { describe, it, expect } from "vitest";
 import {
+    expectedCash,
     buildDayClose,
     changedSinceClose,
     closesNeedingReview,
@@ -37,8 +38,21 @@ const close = (date: string, extra: Partial<DayClose> = {}): DayClose => ({
 describe("summarizeDay", () => {
     it("splits the day's inflows by mode and sums outflows, ignoring deleted rows and other days", () => {
         expect(summarizeDay(entries, D)).toEqual({
-            cashIn: 5000, digitalIn: 4000, unspecifiedIn: 0, unspecifiedIds: [], cashOut: 700, inflowCount: 3, outflowCount: 1,
+            cashIn: 5000, digitalIn: 4000, unspecifiedIn: 0, unspecifiedIds: [], cashOut: 700, digitalOut: 0, ownerOut: 0, inflowCount: 3, outflowCount: 1,
         });
+    });
+
+    it("takes only cash outflows out of the expected cash (§4.6)", () => {
+        const s = summarizeDay([
+            ...entries,
+            { id: "u", date: D, direction: "outflow", amount: 1200, paidFrom: "upi" },
+            { id: "o", date: D, direction: "outflow", amount: 5000, paidFrom: "owner" },
+            { id: "c", date: D, direction: "outflow", amount: 100, paidFrom: "cash" },
+        ], D);
+        expect(s).toMatchObject({ cashOut: 800, digitalOut: 1200, ownerOut: 5000, outflowCount: 4 });
+        expect(expectedCash(1000, s)).toBe(1000 + 5000 - 800);
+        const rec = buildDayClose({ date: D, summary: s, openingCash: 1000, actualCash: 5200, handedToOwner: 0, note: "", closedBy: "e", now: "t" });
+        expect(rec).toMatchObject({ cashOut: 800, digitalOut: 1200, ownerOut: 5000, expectedCash: 5200, difference: 0 });
     });
 
     it("lists inflows with no payment mode", () => {

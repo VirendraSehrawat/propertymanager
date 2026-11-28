@@ -310,7 +310,10 @@ function allocateSequential(applied: number, children: Invoice[]): ChildAllocati
             baseRent: c.baseRent,
             electricityCharge: c.electricityCharge,
         });
-        const used = alloc.towardRent + alloc.towardElectricity;
+        // Everything applied to this child, including its carry-forward / task
+        // lines — not just the rent + electricity parts — so children are never
+        // credited with more than the cash received.
+        const used = alloc.newAmountPaid - alloc.prevPaid;
         remaining -= used;
         results.set(c.id, {
             invoiceId: c.id,
@@ -372,7 +375,7 @@ function allocateProRata(applied: number, children: Invoice[]): ChildAllocation[
             invoiceId: c.id,
             unitId: c.unitId,
             unitNumber: c.unitNumber,
-            appliedNow: alloc.towardRent + alloc.towardElectricity,
+            appliedNow: alloc.newAmountPaid - alloc.prevPaid,
             towardRent: alloc.towardRent,
             towardElectricity: alloc.towardElectricity,
             newAmountPaid: alloc.newAmountPaid,

@@ -7,7 +7,20 @@ import type { Unit } from "@/types";
 import type { TodayList } from "@/lib/todayList";
 
 vi.mock("@/lib/firebase", () => ({ db: {}, auth: {} }));
-vi.mock("firebase/firestore", () => ({ addDoc: vi.fn(), collection: vi.fn() }));
+type Op = { op: "set" | "update"; ref: { col: string; id: string }; data: Record<string, unknown> };
+const batches: Op[][] = [];
+vi.mock("firebase/firestore", () => ({
+    collection: vi.fn((_db: unknown, col: string) => ({ col })),
+    doc: vi.fn((parent: { col?: string }, col?: string, id?: string) => (typeof col === "string" ? { col, id } : { col: parent.col, id: "new" })),
+    writeBatch: vi.fn(() => {
+        const ops: Op[] = [];
+        return {
+            set: (ref: Op["ref"], data: Op["data"]) => ops.push({ op: "set", ref, data }),
+            update: (ref: Op["ref"], data: Op["data"]) => ops.push({ op: "update", ref, data }),
+            commit: async () => { batches.push(ops); },
+        };
+    }),
+}));
 
 import { TodayCard } from "@/components/employee/TodayCard";
 import { ChecklistTab } from "@/components/employee/ChecklistTab";
@@ -58,5 +71,19 @@ describe("ChecklistTab prefill", () => {
         render(<ChecklistTab {...props} initialUnitId="gone" />);
         expect((screen.getAllByRole("combobox")[0] as HTMLSelectElement).value).toBe("");
         expect(screen.getByRole("button", { name: "🏠 Move-In" }).className).toMatch(/bg-green-600/);
+    });
+});
+
+describe("Move-out checklist deduction reaches the refund (bug sweep #5)", () => {
+    it("saves the deduction on the unit with the checklist, so Remove Tenant subtracts it", async () => {
+        const user = userEvent.setup();
+        const units = [unit("u2", "102")];
+        render(<ChecklistTab allUnits={units} occupiedUnits={units} buildings={[{ id: "b1", name: "Block A" }] as never} allChecklists={[]} userEmail="e@x.com" initialUnitId="u2" />);
+        await user.type(screen.getByPlaceholderText("0 if no deduction"), "3000");
+        await user.click(screen.getByRole("button", { name: /Save/ }));
+        expect(batches.at(-1)).toEqual([
+            expect.objectContaining({ op: "set", ref: { col: "checklists", id: "new" }, data: expect.objectContaining({ type: "move-out", unitId: "u2", deduction: 3000 }) }),
+            { op: "update", ref: { col: "units", id: "u2" }, data: { lastChecklistDeduction: 3000 } },
+        ]);
     });
 });

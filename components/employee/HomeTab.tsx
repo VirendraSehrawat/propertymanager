@@ -131,7 +131,7 @@ export function HomeTab({
         return base === prevLabel;
     };
     const outstanding = allInvoices
-        .filter(inv => isSameBillingPeriod(inv.billingPeriod))
+        .filter(inv => isSameBillingPeriod(inv.billingPeriod) && (inv.status === "unpaid" || inv.status === "pending"))
         .map(inv => {
             const total = Number(inv.totalAmount || 0);
             const paid = Number(inv.amountPaid || 0);

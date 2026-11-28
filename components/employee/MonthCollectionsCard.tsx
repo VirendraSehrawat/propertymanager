@@ -37,8 +37,9 @@ export function MonthCollectionsCard({
         if (!bp) return false;
         return bp.replace(/\s*\(.+\)\s*$/, "").trim() === selLabel;
     };
+    // Written-off invoices are no longer owed, so they don't count as billed or due.
     const monthInvoices = allInvoices.filter((inv) =>
-        isSameBillingPeriod(inv.billingPeriod),
+        isSameBillingPeriod(inv.billingPeriod) && inv.status !== "written-off",
     );
 
     let paidRent = 0;

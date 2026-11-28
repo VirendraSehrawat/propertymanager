@@ -160,19 +160,24 @@ export function pendingSplit(invoice: {
     baseRent?: number;
     electricityCharge?: number;
     totalAmount?: number;
-}): { pendingRent: number; pendingElectricity: number; pendingTotal: number } {
+    customItems?: { amount: number | string }[];
+}): { pendingRent: number; pendingElectricity: number; pendingOther: number; pendingTotal: number } {
     if (invoice.status === "paid" || invoice.status === "written-off") {
-        return { pendingRent: 0, pendingElectricity: 0, pendingTotal: 0 };
+        return { pendingRent: 0, pendingElectricity: 0, pendingOther: 0, pendingTotal: 0 };
     }
     const rent = Math.max(0, Number(invoice.baseRent) || 0);
     const elec = Math.max(0, Number(invoice.electricityCharge) || 0);
     const { collectedRent, collectedElectricity } = collectedSplit(invoice);
     const pendingRent = Math.max(0, rent - collectedRent);
     const pendingElectricity = Math.max(0, elec - collectedElectricity);
+    // Task / service lines (custom invoices) are paid after rent and electricity.
+    const paidBeyond = Math.max(0, Number(invoice.amountPaid || 0) - rent - elec);
+    const pendingOther = Math.max(0, customItemsTotal(invoice) - paidBeyond);
     return {
         pendingRent,
         pendingElectricity,
-        pendingTotal: pendingRent + pendingElectricity,
+        pendingOther,
+        pendingTotal: pendingRent + pendingElectricity + pendingOther,
     };
 }
 
@@ -243,6 +248,13 @@ export interface CarryForwardInvoice {
     /** Human-readable billing period label, e.g. "October 2026". Used to
      *  exclude same-month invoices when `excludeBillingPeriod` is supplied. */
     billingPeriod?: string;
+    /** Task / service lines on custom invoices — part of the invoice's own charges. */
+    customItems?: { amount: number | string }[];
+}
+
+/** Sum of an invoice's task / service lines (custom and final bills). */
+export function customItemsTotal(inv: { customItems?: { amount: number | string }[] }): number {
+    return (inv.customItems || []).reduce((s, t) => s + Math.max(0, Number(t.amount) || 0), 0);
 }
 
 /**
@@ -255,8 +267,9 @@ export interface CarryForwardInvoice {
  */
 export function invoiceOwnDue(inv: CarryForwardInvoice): number {
     const hasSplit = inv.baseRent !== undefined || inv.electricityCharge !== undefined;
+    // Task / service lines (custom and final bills) are the invoice's own charges too.
     const ownCharges = hasSplit
-        ? Math.max(0, Number(inv.baseRent || 0)) + Math.max(0, Number(inv.electricityCharge || 0))
+        ? Math.max(0, Number(inv.baseRent || 0)) + Math.max(0, Number(inv.electricityCharge || 0)) + customItemsTotal(inv)
         : Number(inv.totalAmount || 0);
     const paid = Number(inv.amountPaid || 0);
     return Math.max(0, ownCharges - paid);
@@ -394,6 +407,7 @@ export function previousMonthLabel(anchorMonth?: string): string {
 /** An open invoice considered for carry-forward display. */
 export interface CarryForwardItemInput {
     id: string;
+    unitId?: string;
     tenantEmail?: string;
     status?: string;
     billingPeriod?: string;
@@ -440,15 +454,18 @@ export function carryForwardItems(
         tenantEmail: string;
         excludeInvoiceId?: string;
         anchorMonth?: string;
+        /** Only this unit's invoices (a tenant renting two units has separate dues). */
+        unitId?: string;
     },
 ): CarryForwardItem[] {
-    const { tenantEmail, excludeInvoiceId, anchorMonth } = opts;
+    const { tenantEmail, excludeInvoiceId, anchorMonth, unitId } = opts;
     const anchor = stripBillingPeriodSuffix(anchorMonth);
     const prevMonth = previousMonthLabel(anchorMonth);
     const anchorValid = prevMonth !== "";
 
     return invoices
         .filter(i => (i.tenantEmail || "") === tenantEmail)
+        .filter(i => !unitId || !i.unitId || i.unitId === unitId)
         .filter(i => i.status === "unpaid" || i.status === "pending")
         .filter(i => !excludeInvoiceId || i.id !== excludeInvoiceId)
         .filter(i => {
@@ -472,4 +489,46 @@ export function carryForwardItems(
             electricityPeriod: i.electricityPeriod,
         }))
         .filter(i => i.totalDue > 0);
+}
+
+
+/**
+ * Invoices that belong to a unit's CURRENT tenant: the same unit, and the same
+ * email when both have one. Phone-only tenants (no email) can't be told apart
+ * by email, so for them only invoices created after the unit's last move-out
+ * count — a previous tenant's dues never carry into a new tenant's bill, and
+ * one email-less tenant's dues never reach another's. Legacy invoices without
+ * `unitId` count only on an exact (non-empty) email match.
+ */
+export function currentTenantInvoices<T extends { unitId?: string; tenantEmail?: string; createdAt?: string }>(
+    invoices: T[],
+    unit: { id: string; tenantEmail?: string; tenantHistory?: { moveOutDate?: string }[] },
+): T[] {
+    const email = (unit.tenantEmail || "").trim().toLowerCase();
+    const lastMoveOut = (unit.tenantHistory || [])
+        .map(h => h.moveOutDate || "")
+        .filter(Boolean)
+        .sort()
+        .pop();
+    const afterLastMoveOut = (i: T) => !lastMoveOut || !i.createdAt || i.createdAt > lastMoveOut;
+    return invoices.filter(i => {
+        const invEmail = (i.tenantEmail || "").trim().toLowerCase();
+        if (!i.unitId) return Boolean(email) && invEmail === email;
+        if (i.unitId !== unit.id) return false;
+        if (email && invEmail) return invEmail === email;
+        if (!email && invEmail) return false; // an earlier tenant who had an email
+        return afterLastMoveOut(i);
+    });
+}
+
+
+/**
+ * Open invoices of the unit's current tenant — moved to the new address when
+ * staff change the tenant's email in their profile.
+ */
+export function openInvoicesToReassign<T extends { unitId?: string; tenantEmail?: string; createdAt?: string; status?: string; masterInvoiceId?: string }>(
+    invoices: T[],
+    unit: { id: string; tenantEmail?: string; tenantHistory?: { moveOutDate?: string }[] },
+): T[] {
+    return currentTenantInvoices(invoices, unit).filter(i => i.unitId === unit.id && (i.status === "unpaid" || i.status === "pending"));
 }

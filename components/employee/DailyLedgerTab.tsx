@@ -39,6 +39,8 @@ interface DailyLedgerEntry {
     expenseId?: string;
     paymentMode?: string;
     paymentReference?: string | null;
+    /** Outflows: "upi" / "owner"; missing = cash in hand (§4.6). */
+    paidFrom?: string;
     /** Set on inflows written by a Collections payment. */
     invoiceId?: string;
 }
@@ -350,7 +352,7 @@ function EntryRow({ entry, onDelete, onSetMode, locked, compact }: {
             <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 flex-wrap">
                     <span className={`text-[10px] font-bold uppercase px-1.5 py-0.5 rounded ${isInflow ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}>
-                        {isInflow ? "IN" : "OUT"} · {isInflow ? entry.category : normalizeExpenseCategory(entry.category)}
+                        {isInflow ? "IN" : "OUT"} · {isInflow ? entry.category : normalizeExpenseCategory(entry.category)}{!isInflow && entry.paidFrom === "upi" ? " · 📱 UPI" : ""}{!isInflow && entry.paidFrom === "owner" ? " · 🏦 Owner" : ""}
                     </span>
                     {isInflow && entry.paymentMode && (
                         <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-gray-100 text-gray-600" title={entry.paymentReference || undefined}>

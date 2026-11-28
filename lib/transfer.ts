@@ -103,6 +103,10 @@ export function buildTransferPlan(input: TransferInput): TransferPlan {
             tenantEmail: (promotedCoTenant.email || "").toLowerCase(),
             tenantName: promotedCoTenant.name || "",
             tenantPhone: promotedCoTenant.phone || "",
+            // The leaving primary's deposit goes with them to the new room; the
+            // promoted co-tenant's own deposit is entered on the unit if there is one.
+            securityDeposit: "",
+            securityDepositDate: "",
             coTenants: remainingCoTenants,
         };
     } else {
@@ -119,6 +123,10 @@ export function buildTransferPlan(input: TransferInput): TransferPlan {
             noticeRecordedAt: "",
             noticeRecordedBy: "",
             readyForLet: false,
+            // The deposit moves with the tenant (see destUpdate) — never left behind as well.
+            securityDeposit: "",
+            securityDepositDate: "",
+            lastChecklistDeduction: "",
             coTenants: [],
         };
     }
@@ -148,4 +156,27 @@ export function buildTransferPlan(input: TransferInput): TransferPlan {
         keepCoTenantsInSource,
         promotedCoTenant,
     };
+}
+
+/**
+ * Days of rent on the old unit for a transfer on `transferDate` (local
+ * "YYYY-MM-DD"): from the 1st of that month — or the move-in day if later — up
+ * to, not including, the transfer day; at least 1. Dates are compared as local
+ * days, so a transfer on the 10th of a month lived in from the 1st is 9 days
+ * (parsing "YYYY-MM-10" as UTC used to make it 10).
+ */
+export function transferStayDays(transferDate: string, moveInDate?: string): number {
+    const [y, m, d] = transferDate.split("-").map(Number);
+    const tDate = new Date(y, m - 1, d);
+    const startOfMonth = new Date(y, m - 1, 1);
+    let start = startOfMonth;
+    if (moveInDate) {
+        const plain = /^(\d{4})-(\d{2})-(\d{2})$/.exec(moveInDate);
+        const at = plain ? new Date(Number(plain[1]), Number(plain[2]) - 1, Number(plain[3])) : new Date(moveInDate);
+        if (!Number.isNaN(at.getTime())) {
+            const moveIn = new Date(at.getFullYear(), at.getMonth(), at.getDate());
+            if (moveIn > startOfMonth) start = moveIn;
+        }
+    }
+    return Math.max(1, Math.round((tDate.getTime() - start.getTime()) / (24 * 60 * 60 * 1000)));
 }

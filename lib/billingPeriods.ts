@@ -116,8 +116,11 @@ export function computeRentPeriod(billingYm: string, paymentDay?: number): strin
     const [y, mi] = parseYm(canonical);
     const day = Math.min(Math.max(1, Number(paymentDay) || 1), lastDayOfMonth(y, mi));
     const start = new Date(y, mi, day);
-    // End day = same day next month, clamped to that month's last day.
-    const endMonthDay = Math.min(day, lastDayOfMonth(y, mi + 1));
+    // End day = the payment day in the next month, clamped to that month's last
+    // day — from the tenant's own day, not the start month's clamped one
+    // (payment day 31 in February: 28 Feb – 31 Mar, not 28 Feb – 28 Mar).
+    const wanted = Math.min(Math.max(1, Number(paymentDay) || 1), 31);
+    const endMonthDay = Math.min(wanted, lastDayOfMonth(y, mi + 1));
     const end = new Date(y, mi + 1, endMonthDay);
     return `${start.toLocaleDateString("en-IN", FMT_DAY)} – ${end.toLocaleDateString("en-IN", FMT_DAY)}`;
 }

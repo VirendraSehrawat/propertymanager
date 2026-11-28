@@ -485,6 +485,11 @@ already closed (3.3).
 dates, and refuse dates that are already closed, like the Daily form.
 
 ### 4.6 Record who paid and from where — S/M
+> ◐ **Partly done (28 Nov 2026), the day-close bug.** The shared expense form has **Paid from**: 💵 Cash in hand
+> (default), 📱 UPI / bank, 🏦 Owner paid directly, stored as `paidFrom` on the expense and its Daily row (not stored
+> for cash). The day close takes only cash outflows out of the expected cash; UPI and owner-paid outflows are shown
+> beside it and saved on the close (`digitalOut`, `ownerOut`). Badges in the Daily and Expenses lists; editable via ✏️.
+> Not done: `paidBy` and *"₹X owed to <employee>"* reimbursement tracking.
 **Problem.** An expense doesn't say whether it was paid from **cash in hand**, by the employee's own
 **UPI**, from the **owner's fund**, or directly by the **owner**. The day close (3.3) therefore treats
 every outflow as cash, which is wrong for a UPI payment to a vendor, and reimbursing the employee's own
@@ -693,6 +698,31 @@ double tap or retry can't record the same cash twice.
 - Add short "first time" hints on Meter and Collections.
 
 ---
+
+## Bug sweep (28 Nov 2026)
+
+An independent review of the employee screens, each finding checked against the code before fixing. Regression
+tests in `__tests__/bugSweep.test.ts` (plus `CollectionsTab`, `moveOutChecklist`, `dayClose`, `DailyLedgerTab`).
+
+| # | Bug | Fix |
+|---|---|---|
+| 2 | Carry-forward matched on email only: email-less tenants pooled each other's dues, and a tenant with two units got both units' dues on each | `currentTenantInvoices` (same unit; same email when both have one; otherwise only invoices after the last move-out) |
+| 3 | Corporate settle credited children with more than the cash received when a child had carry-forward | credit = what was actually applied (`newAmountPaid − prevPaid`) |
+| 4 | An overpayment could pay off the previous tenant's dues on the unit | Collections' waterfall uses only the same tenant's invoices |
+| 5 | The move-out checklist deduction never reduced the deposit refund | the checklist writes `unit.lastChecklistDeduction` in the same batch |
+| 6 | Transfer: default date was UTC (yesterday before 05:30 IST), one extra day of rent, old unit's reading not moved (units billed twice) | local dates, `transferStayDays`, old unit gets the final reading |
+| 7 | Transfer left the deposit on the old unit as well as the new one | cleared on the old unit |
+| 8 | Assigning an existing tenant didn't set the payment day the first invoice was cut to | payment day copied |
+| 9 | Collections ✏️ Edit: pulled later months into carry-forward, dropped task lines, rolled the meter back, swallowed overpayments | `lib/invoiceEdit.ts` (earlier months only, task lines kept, reading only from the latest invoice, refuses totals below what was paid) |
+| 11 | Written-off invoices counted as due on Home; task-only custom invoices showed ₹0 pending and didn't carry forward | filters; `pendingOther` / task lines in own charges |
+| 12 | UTC "today" in Custom invoice and Monthly; payment day 31 label; changing a tenant's email orphaned their open invoices | local dates; label fix; open invoices move to the new email |
+| — | Day close counted UPI / owner-paid expenses as cash | 4.6 above |
+
+**Open (need a decision):** #1 — carry-forward bills a debt twice: the new invoice's total includes the old
+month's unpaid amount, but the old invoice stays open, so lists, reminders and a later carry-forward count it again,
+and paying the new invoice in full leaves the old one "due". #10 — two payments recorded at the same time on one
+invoice (two phones, or one offline) can overwrite each other's `amountPaid`. Not a bug: the per-unit electricity
+rate staying on the unit after a move-out (it is a unit setting).
 
 ## Suggested rollout
 

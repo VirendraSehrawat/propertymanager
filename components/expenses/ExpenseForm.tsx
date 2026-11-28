@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 import { ReceiptPicker } from "@/components/ui";
 import { EXPENSE_CATEGORIES, categoryEmoji, categoryFields, normalizeExpenseCategory } from "@/lib/expenses";
-import type { ExpenseDetails } from "@/lib/expenseWrite";
+import { PAID_FROM_OPTIONS, normalizePaidFrom, type ExpenseDetails, type PaidFrom } from "@/lib/expenseWrite";
 import { rememberBuilding } from "@/lib/prefs";
 
 /** What the form hands back on submit. Strings are as typed; numbers are parsed. */
@@ -28,6 +28,7 @@ export interface ExpenseFormInitial {
     hoursWorked?: number | string;
     quantity?: number | string;
     vendor?: string;
+    paidFrom?: string;
 }
 
 interface FormUnit { id: string; unitNumber: string; buildingId?: string; tenantName?: string }
@@ -81,6 +82,7 @@ export function ExpenseForm({
     const [hoursWorked, setHoursWorked] = useState(initial.hoursWorked ? String(initial.hoursWorked) : "");
     const [quantity, setQuantity] = useState(initial.quantity ? String(initial.quantity) : "");
     const [vendor, setVendor] = useState(initial.vendor || "");
+    const [paidFrom, setPaidFrom] = useState<PaidFrom>(normalizePaidFrom(initial.paidFrom));
     const [receiptFile, setReceiptFile] = useState<File | null>(null);
 
     const fields = categoryFields(category);
@@ -104,6 +106,7 @@ export function ExpenseForm({
                 hoursWorked: fields.worker && hoursWorked ? Number(hoursWorked) : 0,
                 quantity: fields.quantity && quantity ? Number(quantity) : 0,
                 vendor: fields.vendor ? vendor : "",
+                paidFrom,
             },
         });
     };
@@ -128,6 +131,14 @@ export function ExpenseForm({
                     {/* A category no longer in the list (typed by hand long ago) stays selectable while editing. */}
                     {!known && <option value={category}>{categoryEmoji(category)} {category}</option>}
                 </select>
+            </div>
+
+            <div>
+                <label htmlFor={`${id}-paid`} className={labelCls}>Paid from</label>
+                <select id={`${id}-paid`} value={paidFrom} onChange={(e) => setPaidFrom(normalizePaidFrom(e.target.value))} className={input}>
+                    {PAID_FROM_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                </select>
+                {paidFrom !== "cash" && <p className="text-[11px] text-gray-500 mt-0.5">Not taken from the cash in hand when the day is closed.</p>}
             </div>
 
             <div>

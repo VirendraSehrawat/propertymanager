@@ -323,3 +323,33 @@ describe("One expense form everywhere (§4.1)", () => {
         expect(within(breakdown).getAllByText(/Labour/)).toHaveLength(1);
     });
 });
+
+describe("Paid from (§4.6)", () => {
+    it("saves a UPI payment on both documents; cash isn't stored", async () => {
+        const user = userEvent.setup();
+        render(<DailyLedgerTab entries={[]} buildings={[]} allUnits={[]} currentUserEmail="e@x.com" />);
+        await user.click(screen.getByRole("button", { name: "− Outflow" }));
+        await user.type(screen.getByLabelText(/Amount/), "1200");
+        await user.selectOptions(screen.getByLabelText("Paid from"), "upi");
+        expect(screen.getByText(/Not taken from the cash in hand/)).toBeInTheDocument();
+        await user.click(screen.getByRole("button", { name: "Save Entry" }));
+        expect(batches[0].map(o => o.data.paidFrom)).toEqual(["upi", "upi"]);
+
+        batches = [];
+        await user.click(screen.getByRole("button", { name: "− Outflow" }));
+        await user.type(screen.getByLabelText(/Amount/), "50");
+        await user.click(screen.getByRole("button", { name: "Save Entry" }));
+        expect(batches[0].map(o => "paidFrom" in o.data)).toEqual([false, false]);
+    });
+
+    it("editing an expense to UPI updates both documents and records the change", async () => {
+        const user = userEvent.setup();
+        render(<ExpensesTab allExpenses={[exp("a", 300)]} allAllocations={[]} buildings={[]} userEmail="e@x.com" />);
+        await user.click(screen.getByRole("button", { name: "Edit expense" }));
+        expect(screen.getByLabelText("Paid from")).toHaveValue("cash");
+        await user.selectOptions(screen.getByLabelText("Paid from"), "upi");
+        await user.click(screen.getByRole("button", { name: "Save Changes" }));
+        expect(batches[0][0].data).toMatchObject({ paidFrom: "upi", editHistory: [expect.objectContaining({ previous: { paidFrom: "cash" } })] });
+        expect(batches[0][1].data).toMatchObject({ paidFrom: "upi" });
+    });
+});

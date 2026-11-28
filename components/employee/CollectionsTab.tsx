@@ -6,12 +6,12 @@ import { db } from "@/lib/firebase";
 import { COL } from "@/lib/collections";
 import type { Invoice, LedgerEntry, MasterInvoice, Unit } from "@/types";
 import {
-    composeInvoiceTotal,
-    carryForwardFromInvoices,
     carryForwardItems,
+    currentTenantInvoices,
     pendingSplit,
 } from "@/lib/allocation";
 import { buildCollectionPaymentPlan, buildMasterSettlePlan } from "@/lib/paymentPlan";
+import { buildInvoiceEdit } from "@/lib/invoiceEdit";
 import { commitPaymentPlan } from "@/lib/commitPaymentPlan";
 import { reuseOrStart, type PendingPayment } from "@/lib/idempotency";
 import { useSubmitGuard } from "@/lib/useSubmitGuard";
@@ -297,12 +297,20 @@ export function CollectionsTab({ allInvoices, occupiedUnits, electricityRate, op
 
     // The unit's other pending invoices — any amount above the selected
     // invoice's balance waterfalls across these (see buildCollectionPaymentPlan).
-    const otherPendingFor = (inv: Invoice) => allInvoices.filter(i =>
-        i.id !== inv.id &&
-        i.unitId === inv.unitId &&
-        (i.status === "unpaid" || i.status === "pending") &&
-        !i.masterInvoiceId,
-    );
+    // Only the SAME tenant's open invoices: an advance from a new tenant must never
+    // pay off what the previous tenant left unpaid on the unit.
+    const otherPendingFor = (inv: Invoice) => {
+        const unit = occupiedUnits.find(u => u.id === inv.unitId);
+        const email = (inv.tenantEmail || "").toLowerCase();
+        const sameTenant = unit && currentTenantInvoices([inv], unit).length === 1
+            ? currentTenantInvoices(allInvoices, unit)
+            : allInvoices.filter(i => i.unitId === inv.unitId && Boolean(email) && (i.tenantEmail || "").toLowerCase() === email);
+        return sameTenant.filter(i =>
+            i.id !== inv.id &&
+            (i.status === "unpaid" || i.status === "pending") &&
+            !i.masterInvoiceId,
+        );
+    };
 
     // §7.3: a double tap is ignored, and a retry of the same payment (after an
     // error or timeout) reuses the same plan and idempotency key, so the cash is
@@ -372,8 +380,9 @@ export function CollectionsTab({ allInvoices, occupiedUnits, electricityRate, op
         tenantEmail: string,
         excludeInvoiceId?: string,
         anchorMonth?: string,
+        unitId?: string,
     ) {
-        return carryForwardItems(allInvoices, { tenantEmail, excludeInvoiceId, anchorMonth });
+        return carryForwardItems(allInvoices, { tenantEmail, excludeInvoiceId, anchorMonth, unitId });
     }
 
     const openEditInvoice = (inv: Invoice) => {
@@ -399,17 +408,19 @@ export function CollectionsTab({ allInvoices, occupiedUnits, electricityRate, op
             const currReading = Number(editInvCurrReading);
             const electricityCharge = units * rate;
 
-            const carryForward = carryForwardFromInvoices(
-                allInvoices.filter(i => (i.tenantEmail || "") === (editInvoice.tenantEmail || "")),
-                { excludeInvoiceId: editInvoice.id, excludeBillingPeriod: editInvBillingMonth },
-            );
-            const { total: totalAmount } = composeInvoiceTotal({ baseRent, electricityCharge, carryForward });
-
-            // If existing amountPaid already covers the new (possibly lower)
-            // totalAmount, flip the invoice to "paid" — handles the case where
-            // an admin lowers rent/elec on an already-partly-paid invoice.
-            const existingPaid = Number(editInvoice.amountPaid || 0);
-            const shouldClose = existingPaid > 0 && existingPaid >= totalAmount - 0.5;
+            const unit = occupiedUnits.find(u => u.id === editInvoice.unitId);
+            const edit = buildInvoiceEdit({
+                invoice: editInvoice,
+                allInvoices,
+                unit,
+                baseRent,
+                electricityCharge,
+                billingPeriod: editInvBillingMonth,
+                readingChanged: currReading !== Number(editInvoice.currentReading || 0),
+                now: new Date().toISOString(),
+            });
+            if (edit.kind === "blocked") { toast.error(edit.reason); return; }
+            const { carryForward, totalAmount } = edit;
 
             await updateDoc(doc(db, COL.invoices, editInvoice.id), {
                 baseRent,
@@ -421,10 +432,13 @@ export function CollectionsTab({ allInvoices, occupiedUnits, electricityRate, op
                 billingPeriod: editInvBillingMonth,
                 ...(carryForward !== 0 ? { carryForward } : { carryForward: deleteField() }),
                 totalAmount,
-                ...(shouldClose ? { status: "paid", paidAt: new Date().toISOString() } : {}),
+                ...(edit.status ? { status: edit.status } : {}),
+                ...(edit.paidAt ? { paidAt: edit.paidAt } : {}),
+                ...(edit.clearPaidAt ? { paidAt: deleteField() } : {}),
             });
 
-            if (editInvoice.unitId && currReading !== Number(editInvoice.currentReading || 0)) {
+            // Only the unit's latest invoice moves its meter reading; editing an older one must not roll it back.
+            if (edit.updateUnitReading && editInvoice.unitId) {
                 await updateDoc(doc(db, COL.units, editInvoice.unitId), { lastMeterReading: currReading });
             }
 
@@ -568,7 +582,7 @@ export function CollectionsTab({ allInvoices, occupiedUnits, electricityRate, op
                         const carryMap = new Map<string, ReturnType<typeof getCarryForwardItems>>();
                         occupiedUnits.forEach(u => {
                             if (!u.tenantEmail) return;
-                            carryMap.set(u.id, getCarryForwardItems(u.tenantEmail, undefined, collectionFilter));
+                            carryMap.set(u.id, getCarryForwardItems(u.tenantEmail, undefined, collectionFilter, u.id));
                         });
                         const rows = Array.from(carryMap.entries()).filter(entry => entry[1].length > 0);
                         if (rows.length === 0) return <span className="text-amber-700">No outstanding carry forward for any unit.</span>;
@@ -878,10 +892,10 @@ export function CollectionsTab({ allInvoices, occupiedUnits, electricityRate, op
                         {/* Carry Forward Breakdown */}
                         <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 text-xs text-amber-900 space-y-1">
                             <p className="font-bold text-amber-800 mb-1">Carry Forward from Previous Month:</p>
-                            {getCarryForwardItems(editInvoice.tenantEmail, editInvoice.id, editInvBillingMonth).length === 0 ? (
+                            {getCarryForwardItems(editInvoice.tenantEmail, editInvoice.id, editInvBillingMonth, editInvoice.unitId).length === 0 ? (
                                 <span className="text-amber-700">No outstanding carry forward.</span>
                             ) : (
-                                getCarryForwardItems(editInvoice.tenantEmail, editInvoice.id, editInvBillingMonth).map(item => (
+                                getCarryForwardItems(editInvoice.tenantEmail, editInvoice.id, editInvBillingMonth, editInvoice.unitId).map(item => (
                                     <div key={item.id} className="flex justify-between items-center">
                                         <span>
                                             {item.rentDue > 0 && <>🏠 <span>Rent</span> </>}

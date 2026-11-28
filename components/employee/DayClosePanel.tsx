@@ -214,10 +214,13 @@ export function DayClosePanel({ date, today, entries, closes, currentUserEmail, 
                             </div>
                             {!prev && <p className="text-[10px] text-gray-500">No earlier close — enter the cash you started the day with.</p>}
                             <div className="flex justify-between"><span className="text-gray-600">+ Cash received</span><span className="font-bold text-green-700">{inr(summary.cashIn)}</span></div>
-                            <div className="flex justify-between"><span className="text-gray-600">− Spent (outflows)</span><span className="font-bold text-red-700">{inr(summary.cashOut)}</span></div>
+                            <div className="flex justify-between"><span className="text-gray-600">− Spent in cash</span><span className="font-bold text-red-700">{inr(summary.cashOut)}</span></div>
                             <div className="flex justify-between border-t border-gray-200 pt-1"><span className="font-bold text-gray-800">= Expected cash</span><span className="font-bold">{inr(expected)}</span></div>
                         </div>
-                        <p className="text-[11px] text-indigo-700 bg-indigo-50 border border-indigo-100 rounded px-2 py-1.5">📱 UPI / Bank today: <b>{inr(summary.digitalIn)}</b> — check it against the phone or bank statement.</p>
+                        <p className="text-[11px] text-indigo-700 bg-indigo-50 border border-indigo-100 rounded px-2 py-1.5">📱 UPI / Bank today: <b>{inr(summary.digitalIn)}</b> received{summary.digitalOut ? <>, <b>{inr(summary.digitalOut)}</b> paid out</> : null} — check it against the phone or bank statement.</p>
+                        {summary.ownerOut > 0 && (
+                            <p className="text-[11px] text-gray-700 bg-gray-50 border border-gray-200 rounded px-2 py-1.5">🏦 Paid by the owner directly: <b>{inr(summary.ownerOut)}</b> — not part of your cash.</p>
+                        )}
                         {summary.unspecifiedIds.length > 0 && (
                             <p className="text-[11px] text-red-700 bg-red-50 border border-red-200 rounded px-2 py-1.5">❔ {inr(summary.unspecifiedIn)} in {summary.unspecifiedIds.length} inflow{summary.unspecifiedIds.length !== 1 ? "s" : ""} has no payment mode. Close this dialog and set the mode on each row.</p>
                         )}

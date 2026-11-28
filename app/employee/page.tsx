@@ -14,7 +14,7 @@ import { HistoryNotice } from "@/components/employee/HistoryNotice";
 import { SyncStatus } from "@/components/employee/SyncStatus";
 import type { DayClose } from "@/lib/dayClose";
 import { COL } from "@/lib/collections";
-import { buildTransferPlan } from "@/lib/transfer";
+import { transferStayDays, buildTransferPlan } from "@/lib/transfer";
 import { collectedOn, localDateKey } from "@/lib/payments";
 import { buildMoveInInvoice, moveInRent } from "@/lib/meterInvoice";
 import { notifyInvoiceCreated } from "@/lib/notify";
@@ -39,6 +39,7 @@ import { buildVacatePlan } from "@/lib/vacateInvoice";
 import { VacateInvoiceModal, type VacatedUnit } from "@/components/employee/modals/VacateInvoiceModal";
 import { ProfileBillingForm } from "@/components/employee/ProfileBillingForm";
 import { MoveOutNoticeForm } from "@/components/employee/MoveOutNoticeForm";
+import { openInvoicesToReassign } from "@/lib/allocation";
 
 export default function EmployeeDashboard() {
     const { user, role, loading } = useAuth();
@@ -128,7 +129,8 @@ export default function EmployeeDashboard() {
     const [isTransferModalOpen, setIsTransferModalOpen] = useState(false);
     const [transferSourceUnit, setTransferSourceUnit] = useState<Unit | null>(null);
     const [transferDestUnit, setTransferDestUnit] = useState("");
-    const [transferDate, setTransferDate] = useState(() => new Date().toISOString().split("T")[0]);
+    // Local (IST) date: toISOString() would give yesterday between 00:00 and 05:30.
+    const [transferDate, setTransferDate] = useState(() => localDateKey(new Date()));
     const [transferInvoiceMode, setTransferInvoiceMode] = useState<"prorate" | "custom" | "none">("prorate");
     const [transferCustomAmount, setTransferCustomAmount] = useState("");
     const [transferCustomNote, setTransferCustomNote] = useState("");
@@ -312,7 +314,18 @@ export default function EmployeeDashboard() {
         if (!profileUnit) return;
         setIsSavingProfile(true);
         try {
-            await updateDoc(doc(db, "units", profileUnit.id), { tenantName: profileName, tenantPhone: profilePhone, tenantEmail: profileEmail.toLowerCase() });
+            const newEmail = profileEmail.trim().toLowerCase();
+            const oldEmail = (profileUnit.tenantEmail || "").toLowerCase();
+            const batch = writeBatch(db);
+            batch.update(doc(db, "units", profileUnit.id), { tenantName: profileName, tenantPhone: profilePhone, tenantEmail: newEmail });
+            // Their open invoices follow the new email, so they still count in
+            // carry-forward, due dates, reminders and the tenant's own portal.
+            const moved = newEmail !== oldEmail
+                ? openInvoicesToReassign(allInvoices, profileUnit)
+                : [];
+            moved.forEach(inv => batch.update(doc(db, "invoices", inv.id), { tenantEmail: newEmail }));
+            await batch.commit();
+            if (moved.length > 0) toast.success(`Saved. ${moved.length} open invoice${moved.length === 1 ? "" : "s"} moved to the new email.`);
             setIsTenantProfileOpen(false); setProfileUnit(null);
         } catch (error) { console.error(error); toast.error("Failed to update tenant."); } finally { setIsSavingProfile(false); }
     };
@@ -382,7 +395,9 @@ export default function EmployeeDashboard() {
                     ...(assignPaymentDay ? { paymentDay: Number(assignPaymentDay) } : {}),
                     ...(assignSecurityDeposit ? { securityDeposit: Number(assignSecurityDeposit), securityDepositDate: new Date().toISOString() } : {})
                 }
-                : { status: "occupied", tenantEmail, tenantName: source?.tenantName || "", tenantPhone: source?.tenantPhone || "", moveInDate, lastMeterReading: openingReading, leaseStart: source?.leaseStart || "", leaseEnd: source?.leaseEnd || "", plannedMoveOut: "" });
+                : { status: "occupied", tenantEmail, tenantName: source?.tenantName || "", tenantPhone: source?.tenantPhone || "", moveInDate, lastMeterReading: openingReading, leaseStart: source?.leaseStart || "", leaseEnd: source?.leaseEnd || "", plannedMoveOut: "",
+                    // The first invoice runs to this payment day, so the unit must bill on it too.
+                    ...(assignEffectivePaymentDay ? { paymentDay: Number(assignEffectivePaymentDay) } : {}) });
 
             const firstInvoice = assignFirstInvoice
                 ? buildMoveInInvoice({ unit: assignUnit, tenantEmail, moveInDate: assignMoveInDate, paymentDay: assignEffectivePaymentDay, openingReading })
@@ -478,7 +493,7 @@ export default function EmployeeDashboard() {
     const openTransferModal = (unit: Unit) => {
         setTransferSourceUnit(unit);
         setTransferDestUnit("");
-        setTransferDate(new Date().toISOString().split("T")[0]);
+        setTransferDate(localDateKey(new Date()));
         setTransferInvoiceMode("prorate");
         setTransferCustomAmount("");
         setTransferCustomNote("");
@@ -501,7 +516,12 @@ export default function EmployeeDashboard() {
         try {
             const batch = writeBatch(db);
             const now = new Date().toISOString();
-            const tDate = new Date(transferDate);
+            // "YYYY-MM-DD" as a LOCAL date — new Date("2026-11-10") is UTC midnight (05:30 IST),
+            // which counted one extra day of rent.
+            const [tdY, tdM, tdD] = transferDate.split("-").map(Number);
+            const tDate = new Date(tdY, tdM - 1, tdD);
+            /** Final reading on the old unit, so its next bill doesn't charge these units again. */
+            let sourceFinalReading: number | null = null;
 
             // --- Generate invoice for old unit ---
             if (transferInvoiceMode !== "none") {
@@ -524,10 +544,7 @@ export default function EmployeeDashboard() {
                 if (transferInvoiceMode === "prorate") {
                     // Pro-rate: days in month tenant stayed
                     const daysInMonth = new Date(tDate.getFullYear(), tDate.getMonth() + 1, 0).getDate();
-                    const moveIn = transferSourceUnit.moveInDate ? new Date(transferSourceUnit.moveInDate) : new Date(tDate.getFullYear(), tDate.getMonth(), 1);
-                    const startOfMonth = new Date(tDate.getFullYear(), tDate.getMonth(), 1);
-                    const effectiveStart = moveIn > startOfMonth ? moveIn : startOfMonth;
-                    const daysStayed = Math.max(1, Math.ceil((tDate.getTime() - effectiveStart.getTime()) / (1000 * 60 * 60 * 24)));
+                    const daysStayed = transferStayDays(transferDate, transferSourceUnit.moveInDate);
                     const currentRoomRent = transferCurrentRent !== "" ? Number(transferCurrentRent) : Number(transferSourceUnit.baseRent || 0);
                     const proratedRent = Math.round((currentRoomRent / daysInMonth) * daysStayed);
 
@@ -535,6 +552,7 @@ export default function EmployeeDashboard() {
                     const prevReading = Number(transferSourceUnit.lastMeterReading || 0);
                     const currReading = transferLastReading ? Number(transferLastReading) : prevReading;
                     const unitsConsumed = Math.max(0, currReading - prevReading);
+                    if (currReading >= prevReading) sourceFinalReading = currReading;
                     const transferRate = Number(transferSourceUnit.electricityRate) > 0 ? Number(transferSourceUnit.electricityRate) : electricityRate;
                     const elecCharge = unitsConsumed * transferRate;
 
@@ -580,6 +598,7 @@ export default function EmployeeDashboard() {
             batch.update(doc(db, "units", transferSourceUnit.id), {
                 tenantHistory: arrayUnion(plan.historyEntry),
                 ...plan.sourceUpdate,
+                ...(sourceFinalReading !== null ? { lastMeterReading: sourceFinalReading } : {}),
             });
 
             // --- Assign tenant to destination unit ---

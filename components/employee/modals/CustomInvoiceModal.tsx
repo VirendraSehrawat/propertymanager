@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { localDateKey } from "@/lib/payments";
 import { doc, setDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { COL } from "@/lib/collections";
@@ -28,7 +29,7 @@ export function CustomInvoiceModal({ isOpen, onClose, units }: CustomInvoiceModa
 }
 
 function CustomInvoiceForm({ units, onClose }: { units: Unit[]; onClose: () => void }) {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = localDateKey(new Date()); // local (IST), not UTC
     const billable = units.filter(u => u.tenantEmail);
     const [unitId, setUnitId] = useState(billable[0]?.id || "");
     const [includeRent, setIncludeRent] = useState(true);

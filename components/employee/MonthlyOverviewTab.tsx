@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { localDateKey } from "@/lib/payments";
 import { collectedSplit, pendingSplit, stripBillingPeriodSuffix } from "@/lib/allocation";
 import { categoryEmoji, normalizeExpenseCategory } from "@/lib/expenses";
 import { paymentReminderText, telLink, whatsAppLink } from "@/lib/contact";
@@ -59,7 +60,8 @@ interface Props {
     onNeedHistory?: (ym: string) => void;
 }
 
-const currentMonthISO = () => new Date().toISOString().slice(0, 7);
+// Local (IST) month — toISOString() is still last month until 05:30 on the 1st.
+const currentMonthISO = () => localDateKey(new Date()).slice(0, 7);
 
 // "September 2026" ↔ "2026-09"
 const monthNameFromISO = (iso: string) => {

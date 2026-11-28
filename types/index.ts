@@ -298,6 +298,8 @@ export interface Expense {
     hoursWorked?: number;
     quantity?: number;
     vendor?: string;
+    /** How it was paid (§4.6): "upi" / "owner"; missing = cash in hand. */
+    paidFrom?: "cash" | "upi" | "owner";
     /** Set by scripts/normalizeExpenseCategories.ts: the category before it was normalised. */
     categoryBefore?: string;
     /** Last edit (§4.9); earlier values are kept in `editHistory`. */

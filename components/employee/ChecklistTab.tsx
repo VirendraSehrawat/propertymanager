@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { addDoc, collection } from "firebase/firestore";
+import { collection, doc, writeBatch } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useUploadWithProgress, UploadProgressBar } from "@/lib/useUpload";
 import type { Building, Checklist, Unit } from "@/types";
@@ -56,19 +56,26 @@ export function ChecklistTab({ allUnits, occupiedUnits, buildings, allChecklists
                 }
                 roomsData.push({ room: room.room, condition: room.condition, damages: room.damages, photoUrl });
             }
-            await addDoc(collection(db, "checklists"), {
+            // The checklist and (for a move-out) its deduction on the unit are saved
+            // together: Remove Tenant reads `unit.lastChecklistDeduction` to work out
+            // the deposit refund.
+            const batch = writeBatch(db);
+            const deduction = checklistType === "move-out" ? Number(checklistDeduction) || 0 : 0;
+            batch.set(doc(collection(db, "checklists")), {
                 unitId: checklistUnit,
                 unitNumber: unit?.unitNumber || "",
                 buildingId: unit?.buildingId || "",
                 type: checklistType,
                 rooms: roomsData,
                 notes: checklistNotes,
-                deduction: checklistType === "move-out" ? Number(checklistDeduction) || 0 : 0,
+                deduction,
                 tenantEmail: unit?.tenantEmail || "",
                 tenantName: unit?.tenantName || "",
                 createdAt: new Date().toISOString(),
                 createdBy: userEmail,
             });
+            if (checklistType === "move-out") batch.update(doc(db, "units", checklistUnit), { lastChecklistDeduction: deduction });
+            await batch.commit();
             toast.success(`${checklistType === "move-in" ? "Move-in" : "Move-out"} checklist saved.`);
             setChecklistUnit("");
             setChecklistRooms([{ room: "Living Room", condition: "good", photo: null, damages: "" }]);

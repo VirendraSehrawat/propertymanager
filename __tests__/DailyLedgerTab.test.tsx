@@ -38,7 +38,7 @@ const entries = [row("i1", "inflow", 5000, "cash"), row("i2", "inflow", 3000, "u
 
 const prevClose = { date: yesterday, status: "closed", closingCash: 300 } as DayClose;
 
-function renderTab(rows = entries, dayCloses: DayClose[] = [prevClose], canReopenDays = false) {
+function renderTab(rows: (ReturnType<typeof row> & { paidFrom?: string })[] = entries, dayCloses: DayClose[] = [prevClose], canReopenDays = false) {
     render(<DailyLedgerTab entries={rows} buildings={[]} allUnits={[]} currentUserEmail="e@x.com" dayCloses={dayCloses} canReopenDays={canReopenDays} />);
 }
 
@@ -114,5 +114,21 @@ describe("DailyLedgerTab — end-of-day close", () => {
         expect(updateDoc).toHaveBeenCalledWith({ col: "dayCloses", id: today }, expect.objectContaining({
             status: "reopened", reopenedBy: "e@x.com", reopenReason: "Late cash payment",
         }));
+    });
+});
+
+describe("DailyLedgerTab — expenses not paid in cash (§4.6)", () => {
+    it("leaves UPI and owner-paid outflows out of the expected cash and shows them separately", async () => {
+        const user = userEvent.setup();
+        renderTab([
+            ...entries,
+            { ...row("o2", "outflow", 1200), paidFrom: "upi" },
+            { ...row("o3", "outflow", 5000), paidFrom: "owner" },
+        ]);
+        await user.click(screen.getByRole("button", { name: "🔒 Close day" }));
+        expect(screen.getByText("= Expected cash").parentElement).toHaveTextContent("₹4,600"); // still 300 + 5,000 − 700
+        expect(screen.getByText("− Spent in cash").parentElement).toHaveTextContent("₹700");
+        expect(screen.getByText(/UPI \/ Bank today/)).toHaveTextContent("₹1,200 paid out");
+        expect(screen.getByText(/Paid by the owner directly/)).toHaveTextContent("₹5,000");
     });
 });

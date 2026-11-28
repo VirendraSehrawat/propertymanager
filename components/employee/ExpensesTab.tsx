@@ -552,6 +552,8 @@ export function ExpensesTab({ allExpenses, allAllocations, buildings, units, use
                                             <div>
                                                 <div className="flex items-center gap-2 flex-wrap">
                                                     <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-100 text-amber-700">{categoryEmoji(exp.category)} {normalizeExpenseCategory(exp.category)}</span>
+                                                    {exp.paidFrom === "upi" && <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700">📱 UPI</span>}
+                                                    {exp.paidFrom === "owner" && <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-gray-200 text-gray-700">🏦 Owner</span>}
                                                     {exp.settled ? (
                                                         <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-green-100 text-green-700">✓ Settled</span>
                                                     ) : (
@@ -629,7 +631,7 @@ export function ExpensesTab({ allExpenses, allAllocations, buildings, units, use
                     initial={editingExpense ? {
                         amount: editingExpense.amount, category: editingExpense.category, date: editingExpense.date || todayLocal(),
                         buildingId: editingExpense.buildingId, unitId: editingExpense.unitId, description: editingExpense.description,
-                        workerName: editingExpense.workerName, hoursWorked: editingExpense.hoursWorked, quantity: editingExpense.quantity, vendor: editingExpense.vendor,
+                        workerName: editingExpense.workerName, hoursWorked: editingExpense.hoursWorked, quantity: editingExpense.quantity, vendor: editingExpense.vendor, paidFrom: editingExpense.paidFrom,
                     } : newExpenseInitial}
                     buildings={buildings}
                     units={units}

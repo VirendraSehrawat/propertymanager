@@ -15,6 +15,15 @@ import { isDayClosed, type DayClose } from "@/lib/dayClose";
 import { localDateKey } from "@/lib/payments";
 import { normalizeExpenseCategory } from "@/lib/expenses";
 
+/** How an expense was paid (§4.6). Only "cash" comes out of the cash in hand at day close. */
+export type PaidFrom = "cash" | "upi" | "owner";
+export const PAID_FROM_OPTIONS: { value: PaidFrom; label: string }[] = [
+    { value: "cash", label: "💵 Cash in hand" },
+    { value: "upi", label: "📱 UPI / bank" },
+    { value: "owner", label: "🏦 Owner paid directly" },
+];
+export const normalizePaidFrom = (v: unknown): PaidFrom => (v === "upi" || v === "owner" ? v : "cash");
+
 /** Optional details the shared expense form collects (§4.1). Empty values aren't stored. */
 export interface ExpenseDetails {
     unitId?: string;
@@ -24,6 +33,7 @@ export interface ExpenseDetails {
     hoursWorked?: number;
     quantity?: number;
     vendor?: string;
+    paidFrom?: PaidFrom;
 }
 
 /** Only the details that have a value, so documents don't fill up with empty fields. */
@@ -37,6 +47,8 @@ export function expenseDetailFields(d: ExpenseDetails): Record<string, string | 
         const v = Number(d[key]);
         if (Number.isFinite(v) && v > 0) out[key] = v;
     }
+    // Stored only when not cash, so older rows and cash rows look the same.
+    if (d.paidFrom && d.paidFrom !== "cash") out.paidFrom = d.paidFrom;
     return out;
 }
 
@@ -186,7 +198,7 @@ export interface ExpenseEditRecord {
 
 const EDIT_FIELDS: (keyof ExpenseEditInput)[] = [
     "amount", "category", "description", "date", "buildingId", "buildingName", "receiptUrl",
-    "unitId", "unitNumber", "workerName", "hoursWorked", "quantity", "vendor",
+    "unitId", "unitNumber", "workerName", "hoursWorked", "quantity", "vendor", "paidFrom",
 ];
 
 /**
@@ -220,6 +232,7 @@ export function buildExpenseEdit(
         ...input,
         category: normalizeExpenseCategory(input.category),
         description: input.description.trim(),
+        paidFrom: normalizePaidFrom(input.paidFrom),
         buildingName: input.buildingName || "General",
         receiptUrl: input.receiptUrl ?? exp.receiptUrl,
     };
@@ -237,6 +250,7 @@ export function buildExpenseEdit(
         hoursWorked: exp.hoursWorked,
         quantity: exp.quantity,
         vendor: exp.vendor,
+        paidFrom: normalizePaidFrom(exp.paidFrom),
     };
     // Details only count as changed when the form actually supplied them.
     const empty = (v: unknown) => v === undefined || v === null || v === "" || v === 0;
@@ -251,7 +265,7 @@ export function buildExpenseEdit(
     const record: ExpenseEditRecord = { at: now, by, previous };
 
     const detailChanges: Record<string, string | number> = {};
-    for (const k of ["unitId", "unitNumber", "workerName", "hoursWorked", "quantity", "vendor"] as const) {
+    for (const k of ["unitId", "unitNumber", "workerName", "hoursWorked", "quantity", "vendor", "paidFrom"] as const) {
         if (changed.includes(k)) detailChanges[k] = next[k] ?? "";
     }
     const fields = {

@@ -188,6 +188,30 @@ describe("CollectionsTab — settle flow", () => {
         expect(notifyPaymentRecorded.mock.calls[0][0]).toMatchObject({ amount: 2000, fully: false });
     });
 
+    it("never uses an advance to pay the PREVIOUS tenant's dues on the same unit (bug sweep #4)", async () => {
+        const user = userEvent.setup();
+        const oldTenants: Invoice = {
+            ...invoiceCurrent, id: "inv-old-tenant", tenantEmail: "gone@x.com", totalAmount: 5000, billingPeriod: previousMonth,
+            createdAt: prevMonthDate.toISOString(),
+        };
+        renderTab([invoiceCurrent, oldTenants]);
+        const settleButtons = screen.getAllByRole("button", { name: /Settle/ });
+        await user.click(settleButtons[settleButtons.length - 1]);
+        await screen.findByText("✓ Record Payment");
+        await user.click(screen.getByRole("button", { name: /Other amount/ }));
+        const amountInput = screen.getByPlaceholderText(/Amount the tenant handed over/i);
+        await user.clear(amountInput);
+        await user.type(amountInput, "8000");
+        await user.click(screen.getByRole("button", { name: /Save ₹8,000/ }));
+
+        const patched = batchUpdate.mock.calls.map(c => (c[0] as { id?: string }).id ?? c[1]);
+        expect(batchUpdate).toHaveBeenCalledTimes(1); // only Alice's own invoice
+        expect(batchUpdate.mock.calls[0][1]).toMatchObject({ status: "paid", amountPaid: 6000 });
+        const sets = batchSet.mock.calls.map(c => c[1] as Record<string, unknown>);
+        expect(sets.some(r => r.type === "credit" && r.amountPaid === 2000)).toBe(true);
+        expect(patched).toHaveLength(1);
+    });
+
     it("applies an amount above the balance to the unit's other pending invoices, then keeps the rest as an advance", async () => {
         const user = userEvent.setup();
         // An older unpaid invoice for the SAME unit (101) as invoiceCurrent.

@@ -5,10 +5,11 @@
  * expected cash is saved as a `dayCloses/{YYYY-MM-DD}` record. The next day's
  * opening cash is the previous close's carried-forward cash.
  *
- * Expected cash = opening cash + cash inflows − outflows. Outflows in the
- * Daily ledger are cash the employee spent on site, so all of them are
- * deducted. UPI / bank / cheque inflows are listed separately to match against
- * the phone or bank statement. Inflows without a payment mode must be given
+ * Expected cash = opening cash + cash inflows − CASH outflows. An outflow's
+ * `paidFrom` says how it was paid (§4.6): only "cash" (or no value — older
+ * rows) comes out of the cash in hand; UPI / bank payments and bills the owner
+ * paid directly are listed separately. UPI / bank / cheque inflows are listed
+ * separately to match against the phone or bank statement. Inflows without a payment mode must be given
  * one before the day can be closed.
  *
  * Pure and framework-free so the arithmetic can be unit-tested.
@@ -22,6 +23,8 @@ export interface DayCloseEntry {
     direction: "inflow" | "outflow" | string;
     amount: number;
     paymentMode?: string | null;
+    /** Outflows: "cash" (default), "upi" or "owner" (§4.6). */
+    paidFrom?: string | null;
     deleted?: boolean;
 }
 
@@ -33,10 +36,18 @@ export interface DaySummary {
     /** Inflows with no payment mode — must be fixed before closing. */
     unspecifiedIn: number;
     unspecifiedIds: string[];
+    /** Outflows paid in cash — the only ones that reduce the cash in hand. */
     cashOut: number;
+    /** Outflows paid by UPI / bank. */
+    digitalOut: number;
+    /** Outflows the owner paid directly. */
+    ownerOut: number;
     inflowCount: number;
     outflowCount: number;
 }
+
+/** True when an outflow was paid from the cash in hand (older rows without `paidFrom` were). */
+export const paidInCash = (e: Pick<DayCloseEntry, "paidFrom">) => !e.paidFrom || e.paidFrom === "cash";
 
 /** The figures a close froze, kept when an admin reopens the day. */
 export interface DayCloseSnapshot {
@@ -44,6 +55,9 @@ export interface DayCloseSnapshot {
     cashIn: number;
     digitalIn: number;
     cashOut: number;
+    /** Not in expected cash; recorded for the owner (§4.6). Missing on closes before it. */
+    digitalOut?: number;
+    ownerOut?: number;
     expectedCash: number;
     actualCash: number;
     difference: number;
@@ -84,7 +98,9 @@ export function summarizeDay(entries: DayCloseEntry[], date: string): DaySummary
         digitalIn: round2(split.digital),
         unspecifiedIn: round2(split.unspecified),
         unspecifiedIds: inflows.filter(e => !e.paymentMode).map(e => e.id),
-        cashOut: round2(outflows.reduce((s, e) => s + Number(e.amount || 0), 0)),
+        cashOut: round2(outflows.filter(paidInCash).reduce((s, e) => s + Number(e.amount || 0), 0)),
+        digitalOut: round2(outflows.filter(e => e.paidFrom === "upi").reduce((s, e) => s + Number(e.amount || 0), 0)),
+        ownerOut: round2(outflows.filter(e => e.paidFrom === "owner").reduce((s, e) => s + Number(e.amount || 0), 0)),
         inflowCount: inflows.length,
         outflowCount: outflows.length,
     };
@@ -173,6 +189,9 @@ export function buildDayClose(input: DayCloseInput): DayClose {
         cashIn: summary.cashIn,
         digitalIn: summary.digitalIn,
         cashOut: summary.cashOut,
+        // Kept for the owner's review; they don't change the expected cash (§4.6).
+        ...(summary.digitalOut ? { digitalOut: summary.digitalOut } : {}),
+        ...(summary.ownerOut ? { ownerOut: summary.ownerOut } : {}),
         inflowCount: summary.inflowCount,
         outflowCount: summary.outflowCount,
         expectedCash: expected,
@@ -194,6 +213,8 @@ function snapshotOf(c: DayClose): DayCloseSnapshot {
         handedToOwner: c.handedToOwner, closingCash: c.closingCash, note: c.note,
         closedBy: c.closedBy, closedAt: c.closedAt,
     };
+    if (c.digitalOut) snap.digitalOut = c.digitalOut;
+    if (c.ownerOut) snap.ownerOut = c.ownerOut;
     if (c.reopenedBy) snap.reopenedBy = c.reopenedBy;
     if (c.reopenedAt) snap.reopenedAt = c.reopenedAt;
     if (c.reopenReason) snap.reopenReason = c.reopenReason;

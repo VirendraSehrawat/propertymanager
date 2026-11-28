@@ -16,6 +16,7 @@ import {
     carryForwardBreakdown,
     carryForwardFromInvoices,
     composeInvoiceTotal,
+    currentTenantInvoices,
     stripBillingPeriodSuffix,
 } from "@/lib/allocation";
 import { billingMonthLabel, meterInvoiceId } from "@/lib/meterRound";
@@ -31,6 +32,8 @@ export interface MeterUnit {
     paymentDay?: number;
     electricityRate?: number;
     lastMeterReading?: number;
+    /** Earlier tenants; the last move-out separates their invoices from the current tenant's. */
+    tenantHistory?: { moveOutDate?: string }[];
 }
 
 export interface MeterHistoryInvoice {
@@ -46,6 +49,8 @@ export interface MeterHistoryInvoice {
     electricityConsumed?: number;
     meterChanged?: boolean;
     isCustom?: boolean;
+    createdAt?: string;
+    customItems?: { amount: number | string }[];
 }
 
 /** What the employee entered for one unit. */
@@ -211,7 +216,8 @@ export function buildMeterInvoice(args: {
     const electricityRate = Number(unit.electricityRate) > 0 ? Number(unit.electricityRate) : defaultRate;
     const electricityCharge = unitsConsumed * electricityRate;
 
-    const tenantInvoices = invoices.filter((i) => (i.tenantEmail || "") === (unit.tenantEmail || ""));
+    // Only this unit's current tenant — never another unit's or a previous tenant's dues.
+    const tenantInvoices = currentTenantInvoices(invoices, unit);
     const cfOpts = { excludeInvoiceId: invoiceId, excludeBillingPeriod: billingPeriod };
     const carryForward = carryForwardFromInvoices(tenantInvoices, cfOpts);
     const carryForwardSources = carryForwardBreakdown(tenantInvoices, cfOpts)
