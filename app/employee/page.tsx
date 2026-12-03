@@ -38,6 +38,7 @@ import { EmployeeBottomNav, EmployeeSubTabs } from "@/components/employee/Employ
 import { persistTab, readInitialTab, type EmployeeTab } from "@/lib/employeeNav";
 import { buildVacatePlan } from "@/lib/vacateInvoice";
 import { VacateInvoiceModal, type VacatedUnit } from "@/components/employee/modals/VacateInvoiceModal";
+import { formerTenants } from "@/lib/formerTenants";
 import { ProfileBillingForm } from "@/components/employee/ProfileBillingForm";
 import { MoveOutNoticeForm } from "@/components/employee/MoveOutNoticeForm";
 import { openInvoicesToReassign } from "@/lib/allocation";
@@ -357,6 +358,7 @@ export default function EmployeeDashboard() {
     const vacantUnits = allUnits.filter(u => u.status === "vacant");
     const todayCollected = collectedOn([...allLedgerEntries, ...recentMasterLedgerEntries], localDateKey(new Date()));
     const occupiedForAssign = allUnits.filter(u => u.status === "occupied");
+    const formerTenantList = formerTenants(allUnits);
 
     /** Payment day the first invoice is pro-rated to: the form's, or the transferring tenant's. */
     const assignSourceUnit = assignMode === "existing" ? occupiedForAssign.find(u => u.id === assignExistingUnit) : undefined;
@@ -1100,6 +1102,22 @@ export default function EmployeeDashboard() {
                         <form onSubmit={handleAssignTenant} className="space-y-3">
                             {assignMode === "new" ? (
                                 <>
+                                    {formerTenantList.length > 0 && (
+                                        <select
+                                            value=""
+                                            onChange={(e) => {
+                                                const t = formerTenantList.find(x => x.key === e.target.value);
+                                                if (!t) return;
+                                                setAssignName(t.name); setAssignEmail(t.email); setAssignPhone(t.phone);
+                                            }}
+                                            className="w-full px-3 py-2 border border-indigo-200 bg-indigo-50 rounded-md text-sm text-indigo-800"
+                                        >
+                                            <option value="">📜 Pick a former tenant…</option>
+                                            {formerTenantList.map(t => (
+                                                <option key={t.key} value={t.key}>{t.name || t.email || t.phone} · left {t.lastUnitNumber}{t.lastMoveOut ? ` ${new Date(t.lastMoveOut).toLocaleDateString("en-IN", { month: "short", year: "numeric" })}` : ""}</option>
+                                            ))}
+                                        </select>
+                                    )}
                                     <input type="text" placeholder="Tenant Email (optional)" value={assignEmail} onChange={(e) => setAssignEmail(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm" />
                                     <input type="text" placeholder="Tenant Name" value={assignName} onChange={(e) => setAssignName(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm" />
                                     <input type="text" placeholder="Phone Number" value={assignPhone} onChange={(e) => setAssignPhone(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm" />

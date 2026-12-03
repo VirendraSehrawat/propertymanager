@@ -1,6 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import type { Building, Unit, CoTenant } from "@/types";
+import { formerTenants, matchesFormerTenant } from "@/lib/formerTenants";
 
 interface UnitsTabProps {
     allUnits: Unit[];
@@ -42,6 +44,9 @@ export function UnitsTab({
     onRemoveCoTenant,
     onMarkReady,
 }: UnitsTabProps) {
+    const [formerSearch, setFormerSearch] = useState("");
+    const former = formerTenants(allUnits);
+    const formerShown = former.filter(t => matchesFormerTenant(t, formerSearch));
     const vacantUnits = allUnits.filter(u => u.status === "vacant");
     const occupiedForAssign = allUnits.filter(u => u.status === "occupied");
 
@@ -205,6 +210,24 @@ export function UnitsTab({
                     )}
                 </div>
             </div>
+
+            <details className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                <summary className="px-5 py-4 cursor-pointer text-sm font-bold text-gray-700 bg-gray-50">📜 Former tenants ({former.length})</summary>
+                <div className="p-4 space-y-2">
+                    <input type="text" placeholder="🔍 Search name, phone, email or unit..." value={formerSearch} onChange={(e) => setFormerSearch(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />
+                    {formerShown.length === 0 ? (
+                        <p className="text-xs text-gray-400 text-center py-2">No former tenants found.</p>
+                    ) : formerShown.map(t => (
+                        <div key={t.key} className="bg-gray-50 rounded p-2 text-xs text-gray-600">
+                            <span className="font-semibold text-gray-800">{t.name || t.email || "Unknown"}</span>
+                            {t.phone && <span> · 📞 {t.phone}</span>}
+                            {t.email && t.name && <span> · {t.email}</span>}
+                            <br />
+                            <span>🏠 {t.lastUnitNumber} · 📅 {t.lastMoveIn ? new Date(t.lastMoveIn).toLocaleDateString() : "?"} → {t.lastMoveOut ? new Date(t.lastMoveOut).toLocaleDateString() : "?"}{t.stays > 1 ? ` · ${t.stays} stays` : ""}</span>
+                        </div>
+                    ))}
+                </div>
+            </details>
         </div>
     );
 }
