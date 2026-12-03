@@ -829,6 +829,7 @@ export default function EmployeeDashboard() {
                             setEditBaseRent(String(unit.baseRent || 8000));
                             setIsEditUnitModalOpen(true);
                         }}
+                        onEditTenant={openTenantProfile}
                         onAssignUnit={(unit) => {
                             setAssignUnit(unit);
                             setAssignMode("new");

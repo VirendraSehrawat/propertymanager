@@ -1,0 +1,1012 @@
+[
+  {
+    "invoiceId": "inv_89QuGqzPuzmJfAY91tG7_07_2026",
+    "unitNumber": "SA 305",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 22200,
+    "diff": -22200,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_3uEAXBPx0fwFyVxSiUyZ_07_2026",
+    "unitNumber": "GA 01",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 20548,
+    "diff": -20548,
+    "ledgerRowCount": 2
+  },
+  {
+    "invoiceId": "inv_3uEAXBPx0fwFyVxSiUyZ_08_2026",
+    "unitNumber": "GA 01",
+    "billingPeriod": "September 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 20188,
+    "diff": -20188,
+    "ledgerRowCount": 2
+  },
+  {
+    "invoiceId": "inv_Jpsydx9pGGpJjNUB6QkV_08_2026",
+    "unitNumber": "SA 006",
+    "billingPeriod": "September 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 19920,
+    "diff": -19920,
+    "ledgerRowCount": 2
+  },
+  {
+    "invoiceId": "inv_nGLndZjN1rLBPoIimEPr_07_2026",
+    "unitNumber": "GA 201",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 17396,
+    "diff": -17396,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_WvIEH5OuiM5w6mSNF4XO_07_2026",
+    "unitNumber": "GA 07",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 16992,
+    "diff": -16992,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_07VFX2JOU76X9KsoRvMq_07_2026",
+    "unitNumber": "SA 101",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 15000,
+    "diff": -15000,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_51OFfD3k7uqWx5yjhX6L_07_2026",
+    "unitNumber": "GA 207",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 14764,
+    "diff": -14764,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_6Q0B7jWhr9Ug1NhOQg7v_07_2026",
+    "unitNumber": "SA 53",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 14268,
+    "diff": -14268,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_MMljXgW4wnbdRQvuN2xo_07_2026",
+    "unitNumber": "GA 109",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 14000,
+    "diff": -14000,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_HQPOdW8XjGwdU61Kyf4M_07_2026",
+    "unitNumber": "SA 205",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 13856,
+    "diff": -13856,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_ZoYaINkk2FfmMyVF5rJa_07_2026",
+    "unitNumber": "SA 311",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 13680,
+    "diff": -13680,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_dkCSAe2gLSwhFVS8LPhT_07_2026",
+    "unitNumber": "SA 301",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 13672,
+    "diff": -13672,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_7JDcHYuNC1iDSvxKSIKh_07_2026",
+    "unitNumber": "GA 06",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 13600,
+    "diff": -13600,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_KwA5Tcxu5X3Cv1DmI2u8_07_2026",
+    "unitNumber": "SA 306",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 13440,
+    "diff": -13440,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_9ZwYfcx8KDsqjpRfZlih_07_2026",
+    "unitNumber": "SA 102",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 13380,
+    "diff": -13380,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_l4uyW54dONrCSESBDNJ2_07_2026",
+    "unitNumber": "SA 52",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 13276,
+    "diff": -13276,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_VySZH3aVsH4L9UDyzLzA_07_2026",
+    "unitNumber": "SA 207",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 13260,
+    "diff": -13260,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_eRynU0GQ7ALoXfWua9Jq_07_2026",
+    "unitNumber": "GA 309",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 13256,
+    "diff": -13256,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_6Q0B7jWhr9Ug1NhOQg7v_08_2026",
+    "unitNumber": "SA 408",
+    "billingPeriod": "September 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 13248,
+    "diff": -13248,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_FEjs5EJ7PEKADWFIYYQy_07_2026",
+    "unitNumber": "SA 54",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 13104,
+    "diff": -13104,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_l4uyW54dONrCSESBDNJ2_08_2026",
+    "unitNumber": "SA 407",
+    "billingPeriod": "September 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 12856,
+    "diff": -12856,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_UKp5l72shPC5pVhMtmZk_08_2026",
+    "unitNumber": "SA 009",
+    "billingPeriod": "September 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 10956,
+    "ledgerSum": 23776,
+    "diff": -12820,
+    "ledgerRowCount": 2
+  },
+  {
+    "invoiceId": "inv_1RSjykWMnVmZFktrmPaz_07_2026",
+    "unitNumber": "SA 204",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 12600,
+    "diff": -12600,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_7N6HEuF6dtdjigWG9T4D_07_2026",
+    "unitNumber": "SA 203",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 12600,
+    "diff": -12600,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_7jECit744x0OVcG0reVo_07_2026",
+    "unitNumber": "SA 111",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 12600,
+    "diff": -12600,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_7jECit744x0OVcG0reVo_08_2026",
+    "unitNumber": "SA 111",
+    "billingPeriod": "September 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 12456,
+    "diff": -12456,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_07VFX2JOU76X9KsoRvMq_08_2026",
+    "unitNumber": "SA 101",
+    "billingPeriod": "September 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 12340,
+    "diff": -12340,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_mzjZelxWtnnxMuiqqZLv_07_2026",
+    "unitNumber": "SA 208",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 12248,
+    "diff": -12248,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_lGvWdraEJNshe7p6G6tG_07_2026",
+    "unitNumber": "SA 001",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 12240,
+    "diff": -12240,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_lGvWdraEJNshe7p6G6tG_08_2026",
+    "unitNumber": "SA 001",
+    "billingPeriod": "September 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 11064,
+    "ledgerSum": 23304,
+    "diff": -12240,
+    "ledgerRowCount": 2
+  },
+  {
+    "invoiceId": "inv_mzjZelxWtnnxMuiqqZLv_08_2026",
+    "unitNumber": "SA 208",
+    "billingPeriod": "September 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 12208,
+    "diff": -12208,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_IxbpFYJv2oDel9b1alWV_07_2026",
+    "unitNumber": "GA 103",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 12104,
+    "diff": -12104,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_V6ZKO2zpcRJrrhX8bsqe_07_2026",
+    "unitNumber": "SA 010",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 12088,
+    "diff": -12088,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_1Bkiff8HhlJ2BJ8xsIVC_07_2026",
+    "unitNumber": "SA 310",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 12032,
+    "diff": -12032,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_sMfU1pNmnVqNPSC9hjQN_07_2026",
+    "unitNumber": "SA 002",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 11992,
+    "diff": -11992,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_EYQ7AsWiJGpFPOBLdI0Y_07_2026",
+    "unitNumber": "SA 308",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 11904,
+    "diff": -11904,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_ERhC4YhrORu34jSxLDwS_07_2026",
+    "unitNumber": "GA 101",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 11852,
+    "diff": -11852,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_vyR3mKETggXUwUPEkgCW_08_2026",
+    "unitNumber": "SA 401",
+    "billingPeriod": "September 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 11560,
+    "diff": -11560,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_E6TkRtsMlvnzMwbAyKBp_07_2026",
+    "unitNumber": "SA 211",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 11436,
+    "diff": -11436,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_GzEfQwNXGOFscKkGjoxq_07_2026",
+    "unitNumber": "SA 201",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 11332,
+    "diff": -11332,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_GhmaVIDPjmdb2NpSZrsf_07_2026",
+    "unitNumber": "SA 55",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 11304,
+    "diff": -11304,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_xKIc5Q7qFKOStNo0HiG7_08_2026",
+    "unitNumber": "SA 210",
+    "billingPeriod": "September 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 11236,
+    "diff": -11236,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_GzEfQwNXGOFscKkGjoxq_08_2026",
+    "unitNumber": "SA 201",
+    "billingPeriod": "September 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 11140,
+    "diff": -11140,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_vyR3mKETggXUwUPEkgCW_07_2026",
+    "unitNumber": "SA 401",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 11040,
+    "diff": -11040,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_GhmaVIDPjmdb2NpSZrsf_08_2026",
+    "unitNumber": "SA 410",
+    "billingPeriod": "September 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 11004,
+    "diff": -11004,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_3TgLDkbbFCywFHY40xC0_07_2026",
+    "unitNumber": "GA 208",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 10916,
+    "diff": -10916,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_xDWP5tI2ixU0G8XIH6yR_07_2026",
+    "unitNumber": "SA 51",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 10804,
+    "diff": -10804,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_Skhb7ou2KN9ctKhStjpf_07_2026",
+    "unitNumber": "SA 212",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 10780,
+    "diff": -10780,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_UYpShG4vnWErwnFpfgku_08_2026",
+    "unitNumber": "SA 112",
+    "billingPeriod": "September 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 10744,
+    "diff": -10744,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_BHWu0vPW8mBwwWe69Uzt_07_2026",
+    "unitNumber": "SA 109",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 10704,
+    "diff": -10704,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_KMxiRaScMvm1vPXSK1VN_07_2026",
+    "unitNumber": "SA 105",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 10680,
+    "diff": -10680,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_awsxS4f8rJgn9wWgNhZa_07_2026",
+    "unitNumber": "SA 402",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 10664,
+    "diff": -10664,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_FF6CtZrH6RwUUwPYLQdr_07_2026",
+    "unitNumber": "SA 304",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 10400,
+    "diff": -10400,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_LIILEq0MOVKO8eyD5t9b_07_2026",
+    "unitNumber": "SA 209",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 10400,
+    "diff": -10400,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_xKIc5Q7qFKOStNo0HiG7_07_2026",
+    "unitNumber": "SA 210",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 10304,
+    "diff": -10304,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_uXIERCrx1a4Mrf7hD3ay_07_2026",
+    "unitNumber": "GA 102",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 10276,
+    "diff": -10276,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_GnWk2UwrfwtbZjGGYPPP_07_2026",
+    "unitNumber": "SA 404",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 10272,
+    "diff": -10272,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_tiBIn2fvxTjSC94RKIjH_08_2026",
+    "unitNumber": "SA 103",
+    "billingPeriod": "September 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 10212,
+    "diff": -10212,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_3Jedzx6aJ6tzS7hqmPil_08_2026",
+    "unitNumber": "SA 104",
+    "billingPeriod": "September 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 10184,
+    "diff": -10184,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_tiflwSjpUhGfJDpySbzf_07_2026",
+    "unitNumber": "SA 110",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 10116,
+    "diff": -10116,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_y2J6o1gao6QRw4bpgws5_08_2026",
+    "unitNumber": "SA 309",
+    "billingPeriod": "September 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 10104,
+    "diff": -10104,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_RUolTdg9r4GqhvtEgCdw_08_2026",
+    "unitNumber": "SA 307",
+    "billingPeriod": "September 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 10000,
+    "diff": -10000,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_brzxCXLQtKQtIvt9Eq5u_08_2026",
+    "unitNumber": "SA 008",
+    "billingPeriod": "September 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 10000,
+    "diff": -10000,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_RUolTdg9r4GqhvtEgCdw_07_2026",
+    "unitNumber": "SA 307",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 9996,
+    "diff": -9996,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_oDtqFkPPIPMi7tlEQot6_07_2026",
+    "unitNumber": "GA 202",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 9872,
+    "diff": -9872,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_3Jedzx6aJ6tzS7hqmPil_07_2026",
+    "unitNumber": "SA 104",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 9780,
+    "diff": -9780,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_3TgLDkbbFCywFHY40xC0_08_2026",
+    "unitNumber": "GA 208",
+    "billingPeriod": "September 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 9764,
+    "diff": -9764,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_UYpShG4vnWErwnFpfgku_07_2026",
+    "unitNumber": "SA 112",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 9720,
+    "diff": -9720,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_KYo5WeI25GfJCOEVDujU_07_2026",
+    "unitNumber": "GA 204",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 9536,
+    "diff": -9536,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_70SiWjx7OjmnYlQLgpJd_08_2026",
+    "unitNumber": "SA 007",
+    "billingPeriod": "September 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 15712,
+    "ledgerSum": 25244,
+    "diff": -9532,
+    "ledgerRowCount": 2
+  },
+  {
+    "invoiceId": "inv_Rgm0v9CmgJKXj3ji9EDh_07_2026",
+    "unitNumber": "GA 301",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 9440,
+    "diff": -9440,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_mr5OUkFCxNuSYqbFR998_07_2026",
+    "unitNumber": "SA  107",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 9384,
+    "diff": -9384,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_y2J6o1gao6QRw4bpgws5_07_2026",
+    "unitNumber": "SA 309",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 9360,
+    "diff": -9360,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_tiBIn2fvxTjSC94RKIjH_07_2026",
+    "unitNumber": "SA 103",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 9300,
+    "diff": -9300,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_2djNqLw0KQYnnQGu7Aci_07_2026",
+    "unitNumber": "GA 304",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 9236,
+    "diff": -9236,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_jVArCw5LkU0ruUo7ubgU_07_2026",
+    "unitNumber": "GA 306",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 9200,
+    "diff": -9200,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_XYrRWY81kQpm5jPfODkC_07_2026",
+    "unitNumber": "GA 107",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 9100,
+    "diff": -9100,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_mr5OUkFCxNuSYqbFR998_08_2026",
+    "unitNumber": "SA  107",
+    "billingPeriod": "September 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 9072,
+    "diff": -9072,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_N1zAamyuawlNnz8l534s_08_2026",
+    "unitNumber": "GA 206",
+    "billingPeriod": "September 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 9032,
+    "diff": -9032,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_82PyGVqZnA9UegTVz26L_07_2026",
+    "unitNumber": "SA 108",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 8960,
+    "diff": -8960,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_t1FzMVZTcyTVKc3Cs0Nd_07_2026",
+    "unitNumber": "GA 106",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 8960,
+    "diff": -8960,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_KVtf0NbFuuMIeR7NhWvC_07_2026",
+    "unitNumber": "SA  202",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 8880,
+    "diff": -8880,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_2XAM4Bxs4TitZbuuxgB5_07_2026",
+    "unitNumber": "GA 104",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 8752,
+    "diff": -8752,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_ca9BVK0QA4S7PaiMlLjq_08_2026",
+    "unitNumber": "SA 04",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 8704,
+    "diff": -8704,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_NSwJ3nYSwecTeZhCcd5g_07_2026",
+    "unitNumber": "GA 205",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 8360,
+    "diff": -8360,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_6xauUn6o7rJzf7mx2hbp_07_2026",
+    "unitNumber": "GA 203",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 8224,
+    "diff": -8224,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_uSqpmXYai98adeiYKgaa_07_2026",
+    "unitNumber": "GA 105",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 8224,
+    "diff": -8224,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_N1zAamyuawlNnz8l534s_07_2026",
+    "unitNumber": "GA 206",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 8200,
+    "diff": -8200,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_6xauUn6o7rJzf7mx2hbp_08_2026",
+    "unitNumber": "GA 203",
+    "billingPeriod": "September 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 8104,
+    "diff": -8104,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_IpOKKkQrN70KkVwAHaiy_07_2026",
+    "unitNumber": "SA 206",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 8056,
+    "diff": -8056,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_zjeN17WqM2SvbasY47N1_07_2026",
+    "unitNumber": "GA 307",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 7960,
+    "diff": -7960,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_Y4OTS4QA7eCIuhtHtj9x_07_2026",
+    "unitNumber": "GA 02",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 7944,
+    "diff": -7944,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_IS4dnVm1OJRSpDpbndfi_07_2026",
+    "unitNumber": "GA 108",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 7792,
+    "diff": -7792,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_Y4OTS4QA7eCIuhtHtj9x_08_2026",
+    "unitNumber": "GA 02",
+    "billingPeriod": "September 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 7716,
+    "diff": -7716,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_zjeN17WqM2SvbasY47N1_08_2026",
+    "unitNumber": "GA 307",
+    "billingPeriod": "September 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 7588,
+    "diff": -7588,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_Fsvkf70Fr4U7Hy0FxDVi_07_2026",
+    "unitNumber": "GA 209",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 7408,
+    "diff": -7408,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_oQG4Q1FnajVGjkHswrsO_07_2026",
+    "unitNumber": "GA 04",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 7180,
+    "diff": -7180,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_BHWu0vPW8mBwwWe69Uzt_09_2026",
+    "unitNumber": "SA 109",
+    "billingPeriod": "September 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 1992,
+    "diff": -1992,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_2mxw3AuOfYHuSauCT1uS_07_2026",
+    "unitNumber": "GA 00 OFFICE",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 1768,
+    "diff": -1768,
+    "ledgerRowCount": 1
+  },
+  {
+    "invoiceId": "inv_8N8tsXQ5UEdIEAyCJa7H_07_2026",
+    "unitNumber": "GA 03",
+    "billingPeriod": "July 2026",
+    "status": "paid",
+    "invoiceAmountPaid": 0,
+    "ledgerSum": 1540,
+    "diff": -1540,
+    "ledgerRowCount": 1
+  }
+]

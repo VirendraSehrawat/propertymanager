@@ -10,6 +10,8 @@ interface UnitsTabProps {
     expandedBuildings: string[];
     setExpandedBuildings: React.Dispatch<React.SetStateAction<string[]>>;
     onEditUnit: (unit: Unit) => void;
+    /** Opens the tenant profile (edit name, phone, email). */
+    onEditTenant?: (unit: Unit) => void;
     onAssignUnit: (unit: Unit) => void;
     onRemoveTenant: (unitId: string) => void;
     onTransferUnit: (unit: Unit) => void;
@@ -31,6 +33,7 @@ export function UnitsTab({
     expandedBuildings,
     setExpandedBuildings,
     onEditUnit,
+    onEditTenant,
     onAssignUnit,
     onRemoveTenant,
     onTransferUnit,
@@ -155,6 +158,7 @@ export function UnitsTab({
                                                                     <button onClick={() => onAssignUnit(unit)} className="text-xs bg-green-600 text-white px-2 py-1 rounded-md font-medium hover:bg-green-700">+ Assign</button>
                                                                 ) : (
                                                                     <>
+                                                                        {onEditTenant && <button onClick={() => onEditTenant(unit)} className="text-xs text-indigo-600 hover:underline">👤 Tenant</button>}
                                                                         <button onClick={() => onRemoveTenant(unit.id)} className="text-xs text-red-500 hover:underline">Remove</button>
                                                                         <button onClick={() => onTransferUnit(unit)} className="text-xs text-orange-600 hover:underline">🔄 Transfer</button>
                                                                         <button onClick={() => onUploadDoc(unit)} className="text-xs text-purple-600 hover:underline">📄 Doc</button>
