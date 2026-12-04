@@ -24,6 +24,11 @@ describe("buildMeterRound", () => {
         ]);
     });
 
+    it("sorts names with stray spaces in place", () => {
+        const round = buildMeterRound([u("a", "SA 108"), u("b", "SA  107"), u("c", "SA 106")], [], MONTH, names);
+        expect(round.stops.map((s) => s.unit.id)).toEqual(["c", "b", "a"]);
+    });
+
     it("marks a unit done via its Meter-tab invoice id, a same-period invoice, or a just-saved id", () => {
         const round = buildMeterRound(
             [u("a", "1"), u("b", "2"), u("c", "3"), u("d", "4")],

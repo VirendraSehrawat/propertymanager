@@ -74,6 +74,8 @@ export function buildMeterRound<U extends RoundUnit>(
             .map((i) => i.unitId as string),
     );
 
+    // Names typed with stray spaces ('SA  107') must not sort apart from 'SA 107'.
+    const tidyName = (n: string) => (n || "").trim().replace(/\s+/g, " ");
     const stops = units
         .map((unit) => {
             const done =
@@ -90,7 +92,7 @@ export function buildMeterRound<U extends RoundUnit>(
         .sort(
             (a, b) =>
                 a.buildingName.localeCompare(b.buildingName, undefined, { numeric: true, sensitivity: "base" }) ||
-                a.unit.unitNumber.localeCompare(b.unit.unitNumber, undefined, { numeric: true, sensitivity: "base" }),
+                tidyName(a.unit.unitNumber).localeCompare(tidyName(b.unit.unitNumber), undefined, { numeric: true, sensitivity: "base" }),
         );
 
     const doneCount = stops.filter((s) => s.done).length;
