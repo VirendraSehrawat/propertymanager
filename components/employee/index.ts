@@ -11,5 +11,6 @@ export { MonthCollectionsCard } from "./MonthCollectionsCard";
 export { HomeTab } from "./HomeTab";
 export { ChecklistTab } from "./ChecklistTab";
 export { UnitsTab } from "./UnitsTab";
+export { TenantsTab } from "./TenantsTab";
 export { SettlePaymentModal } from "./modals/SettlePaymentModal";
 export { SettleMasterInvoiceModal } from "./modals/SettleMasterInvoiceModal";

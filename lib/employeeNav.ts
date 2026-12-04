@@ -9,7 +9,7 @@
 
 export const EMPLOYEE_TABS = [
     "home", "collections", "monthly", "daily", "expenses", "ledger",
-    "active", "resolved", "meter", "units", "occupancy", "checklist", "inventory",
+    "active", "resolved", "meter", "units", "tenants", "occupancy", "checklist", "inventory",
 ] as const;
 
 export type EmployeeTab = (typeof EMPLOYEE_TABS)[number];
@@ -25,6 +25,7 @@ export const TAB_LABELS: Record<EmployeeTab, { icon: string; label: string }> = 
     resolved: { icon: "✅", label: "Done" },
     meter: { icon: "⚡", label: "Meter" },
     units: { icon: "🏠", label: "Units" },
+    tenants: { icon: "👥", label: "Tenants" },
     occupancy: { icon: "📊", label: "Occupancy" },
     checklist: { icon: "📋", label: "Checklist" },
     inventory: { icon: "📦", label: "Inventory" },
@@ -42,6 +43,7 @@ export const HELP_SECTIONS: Record<EmployeeTab, string> = {
     resolved: "tasks",
     meter: "meter",
     units: "units",
+    tenants: "units",
     occupancy: "checklist",
     checklist: "checklist",
     inventory: "checklist",
@@ -64,7 +66,7 @@ export const NAV_GROUPS: NavGroup[] = [
     { id: "collect", icon: "💳", label: "Collect", tabs: ["collections", "monthly"] },
     { id: "books", icon: "📓", label: "Books", tabs: ["daily", "expenses", "ledger"] },
     { id: "tasks", icon: "🔧", label: "Tasks", tabs: ["active", "resolved"] },
-    { id: "more", icon: "☰", label: "More", tabs: ["meter", "units", "occupancy", "checklist", "inventory"] },
+    { id: "more", icon: "☰", label: "More", tabs: ["meter", "units", "tenants", "occupancy", "checklist", "inventory"] },
 ];
 
 export function groupOf(tab: EmployeeTab): NavGroup {

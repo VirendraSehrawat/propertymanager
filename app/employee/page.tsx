@@ -32,13 +32,13 @@ import type {
     MasterInvoice,
     Unit,
 } from "@/types";
-import { CollectionsTab, OccupancyTab, LedgerTab, TicketsTab, MeterTab, ExpensesTab, InventoryTab, DailyLedgerTab, MonthlyOverviewTab, HomeTab, ChecklistTab, UnitsTab } from "@/components/employee";
+import { CollectionsTab, OccupancyTab, LedgerTab, TicketsTab, MeterTab, ExpensesTab, InventoryTab, DailyLedgerTab, MonthlyOverviewTab, HomeTab, ChecklistTab, UnitsTab, TenantsTab } from "@/components/employee";
 import { DialogHost, confirmAction, toast } from "@/components/ui";
 import { EmployeeBottomNav, EmployeeSubTabs } from "@/components/employee/EmployeeNav";
 import { persistTab, readInitialTab, type EmployeeTab } from "@/lib/employeeNav";
 import { buildVacatePlan } from "@/lib/vacateInvoice";
 import { VacateInvoiceModal, type VacatedUnit } from "@/components/employee/modals/VacateInvoiceModal";
-import { formerTenants } from "@/lib/formerTenants";
+import { formerTenants, formerTenantEditUpdates, type FormerTenantEdit } from "@/lib/formerTenants";
 import { ProfileBillingForm } from "@/components/employee/ProfileBillingForm";
 import { MoveOutNoticeForm } from "@/components/employee/MoveOutNoticeForm";
 import { openInvoicesToReassign } from "@/lib/allocation";
@@ -330,6 +330,15 @@ export default function EmployeeDashboard() {
             if (moved.length > 0) toast.success(`Saved. ${moved.length} open invoice${moved.length === 1 ? "" : "s"} moved to the new email.`);
             setIsTenantProfileOpen(false); setProfileUnit(null);
         } catch (error) { console.error(error); toast.error("Failed to update tenant."); } finally { setIsSavingProfile(false); }
+    };
+
+    const handleSaveFormerTenant = async (key: string, edit: FormerTenantEdit) => {
+        try {
+            const batch = writeBatch(db);
+            formerTenantEditUpdates(allUnits, key, edit).forEach(u => batch.update(doc(db, "units", u.unitId), { tenantHistory: u.tenantHistory }));
+            await batch.commit();
+            toast.success("Former tenant updated.");
+        } catch (error) { console.error(error); toast.error("Failed to update tenant."); throw error; }
     };
 
     const handleAddNote = async () => {
@@ -816,6 +825,10 @@ export default function EmployeeDashboard() {
                 )}
 
                 {/* UNITS TAB */}
+                {activeTab === "tenants" && (
+                    <TenantsTab allUnits={allUnits} onEditCurrent={openTenantProfile} onSaveFormer={handleSaveFormerTenant} />
+                )}
+
                 {activeTab === "units" && (
                     <UnitsTab
                         allUnits={allUnits}

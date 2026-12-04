@@ -27,7 +27,7 @@ interface UnitLike {
 }
 
 const digits = (s?: string) => (s || "").replace(/\D/g, "").slice(-10);
-const identity = (e: { tenantEmail?: string; tenantPhone?: string; tenantName?: string }) =>
+export const identity = (e: { tenantEmail?: string; tenantPhone?: string; tenantName?: string }) =>
     (e.tenantEmail || "").trim().toLowerCase() || digits(e.tenantPhone) || (e.tenantName || "").trim().toLowerCase();
 
 /** One row per person (matched by email, else phone, else name), newest move-out first; people living in a unit now are left out. */
@@ -63,4 +63,26 @@ export function matchesFormerTenant(t: FormerTenant, q: string): boolean {
     const s = q.toLowerCase().trim();
     if (!s) return true;
     return t.name.toLowerCase().includes(s) || t.email.toLowerCase().includes(s) || t.phone.includes(s) || t.lastUnitNumber.toLowerCase().includes(s);
+}
+
+export interface FormerTenantEdit { name: string; phone: string; email: string }
+
+/** `tenantHistory` rewrites (per unit) that apply a name/phone/email edit to every past stay of one former tenant. */
+export function formerTenantEditUpdates(
+    units: (UnitLike & { id: string })[],
+    key: string,
+    edit: FormerTenantEdit,
+): { unitId: string; tenantHistory: Partial<TenantHistoryEntry>[] }[] {
+    const out: { unitId: string; tenantHistory: Partial<TenantHistoryEntry>[] }[] = [];
+    for (const u of units) {
+        const hist = u.tenantHistory || [];
+        if (!hist.some(h => identity(h) === key)) continue;
+        out.push({
+            unitId: u.id,
+            tenantHistory: hist.map(h => identity(h) === key
+                ? { ...h, tenantName: edit.name.trim(), tenantPhone: edit.phone.trim(), tenantEmail: edit.email.trim().toLowerCase() }
+                : h),
+        });
+    }
+    return out;
 }
