@@ -355,6 +355,9 @@ export function buildVacatePlan(
             paymentDay: "",
             securityDeposit: "",
             securityDepositDate: "",
+            securityCollectedAt: "",
+            parkingCharge: "",
+            parkingPaidMonths: [],
             lastChecklistDeduction: "",
             // The lease belonged to the tenant who left; a stale leaseEnd would
             // show the next tenant as "lease ended" on Home → Today.

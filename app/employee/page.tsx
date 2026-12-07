@@ -40,6 +40,7 @@ import { buildVacatePlan } from "@/lib/vacateInvoice";
 import { VacateInvoiceModal, type VacatedUnit } from "@/components/employee/modals/VacateInvoiceModal";
 import { formerTenants, formerTenantEditUpdates, type FormerTenantEdit } from "@/lib/formerTenants";
 import { ProfileBillingForm } from "@/components/employee/ProfileBillingForm";
+import { SecurityParkingForm } from "@/components/employee/SecurityParkingForm";
 import { MoveOutNoticeForm } from "@/components/employee/MoveOutNoticeForm";
 import { openInvoicesToReassign } from "@/lib/allocation";
 
@@ -932,6 +933,15 @@ export default function EmployeeDashboard() {
                             defaultElectricityRate={electricityRate}
                             onSaved={(fields) => setProfileUnit({ ...profileUnit, ...fields })}
                         />
+
+                        {profileUnit.status === "occupied" && (
+                            <SecurityParkingForm
+                                key={`sp-${profileUnit.id}-${profileUnit.tenantEmail}`}
+                                unit={profileUnit}
+                                collectedBy={user?.email || ""}
+                                onSaved={(fields) => setProfileUnit({ ...profileUnit, ...fields })}
+                            />
+                        )}
 
                         {/* Notice given → Home "Coming up" and Today (§3.8) */}
                         {profileUnit.status === "occupied" && (

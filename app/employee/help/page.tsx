@@ -157,6 +157,7 @@ export default function EmployeeHelpPage() {
                         <ul className="list-disc pl-5 space-y-1">
                             <li><strong>Payment Day</strong> is stored per-tenant (1–31). Edit from <strong>Tenant Profile → 📅 Payment & Security</strong>.</li>
                             <li>If not set, the app treats it as the <strong>1st of the month</strong>.</li>
+                            <li><strong>Tenant Profile → 💰 Security & Parking</strong>: <strong>Collect security</strong> is a one-time payment per tenancy; <strong>Collect parking</strong> is optional, taken month by month for tenants who use parking. Both are added to the Daily Ledger as inflows.</li>
                             <li>The <strong>Billing Month</strong> picker in Meter tab decides which month the invoice belongs to.</li>
                         </ul>
                         <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-red-800 text-xs">

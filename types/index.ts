@@ -22,6 +22,12 @@ export interface Unit {
     paymentDay?: number;
     securityDeposit?: number;
     securityDepositDate?: string;
+    /** Set when the security deposit was collected through "Collect security"; collected once per tenancy. */
+    securityCollectedAt?: string;
+    /** Monthly car-parking charge; unset when the tenant doesn't use parking. */
+    parkingCharge?: number;
+    /** YYYY-MM months for which parking has been collected. */
+    parkingPaidMonths?: string[];
     lastChecklistDeduction?: number;
     coTenants?: CoTenant[];
     documents?: UnitDocument[];

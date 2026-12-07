@@ -107,6 +107,9 @@ export function buildTransferPlan(input: TransferInput): TransferPlan {
             // promoted co-tenant's own deposit is entered on the unit if there is one.
             securityDeposit: "",
             securityDepositDate: "",
+            securityCollectedAt: "",
+            parkingCharge: "",
+            parkingPaidMonths: [],
             coTenants: remainingCoTenants,
         };
     } else {
@@ -117,6 +120,9 @@ export function buildTransferPlan(input: TransferInput): TransferPlan {
             tenantPhone: "",
             moveInDate: "",
             paymentDay: "",
+            securityCollectedAt: "",
+            parkingCharge: "",
+            parkingPaidMonths: [],
             leaseStart: "",
             leaseEnd: "",
             plannedMoveOut: "",
@@ -140,6 +146,9 @@ export function buildTransferPlan(input: TransferInput): TransferPlan {
         paymentDay: source.paymentDay || "",
         securityDeposit: source.securityDeposit || "",
         securityDepositDate: source.securityDepositDate || "",
+        securityCollectedAt: source.securityCollectedAt || "",
+        parkingCharge: source.parkingCharge || "",
+        parkingPaidMonths: source.parkingPaidMonths || [],
         // The lease moves with the tenant.
         leaseStart: source.leaseStart || "",
         leaseEnd: source.leaseEnd || "",
