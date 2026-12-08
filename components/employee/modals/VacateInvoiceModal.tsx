@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { deleteField, doc, writeBatch } from "firebase/firestore";
+import { collection, deleteField, doc, writeBatch } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { COL } from "@/lib/collections";
 import { Modal, toast } from "@/components/ui";
@@ -12,6 +12,7 @@ import {
 } from "@/lib/vacateInvoice";
 import { localDateKey } from "@/lib/payments";
 import { notifyInvoiceCreated } from "@/lib/notify";
+import { buildSecuritySettlement, securityAvailable, type RefundSource } from "@/lib/securitySettlement";
 
 export interface VacatedUnit {
     id: string;
@@ -25,26 +26,31 @@ export interface VacatedUnit {
     lastMeterReading?: number;
     /** ₹ per unit: the unit's own rate, else the default. */
     electricityRate?: number;
+    /** Deposit held and checklist deduction, captured before the unit was cleared. */
+    securityDeposit?: number;
+    securityDeduction?: number;
+    buildingId?: string;
 }
 
 interface Props {
     vacated: VacatedUnit | null;
     invoices: Invoice[];
+    settledBy?: string;
     onClose: () => void;
 }
 
 /** Shown after a unit is vacated: the final bill, pro-rated to the move-out day. */
-export function VacateInvoiceModal({ vacated, invoices, onClose }: Props) {
+export function VacateInvoiceModal({ vacated, invoices, settledBy, onClose }: Props) {
     return (
         <Modal isOpen={!!vacated} onClose={onClose} className="max-w-md">
-            {vacated && <VacateForm key={vacated.id} vacated={vacated} invoices={invoices} onClose={onClose} />}
+            {vacated && <VacateForm key={vacated.id} vacated={vacated} invoices={invoices} settledBy={settledBy} onClose={onClose} />}
         </Modal>
     );
 }
 
 const inputCls = "w-full mt-1 px-3 py-2 border border-gray-300 rounded-lg text-sm";
 
-function VacateForm({ vacated, invoices, onClose }: Props & { vacated: VacatedUnit }) {
+function VacateForm({ vacated, invoices, settledBy, onClose }: Props & { vacated: VacatedUnit }) {
     const open = vacateCandidates(invoices, vacated);
     const email = (vacated.tenantEmail || "").toLowerCase();
     const tenantInvoices = invoices.filter(i => i.unitId === vacated.id && (!email || !i.tenantEmail || i.tenantEmail.toLowerCase() === email));
@@ -68,6 +74,10 @@ function VacateForm({ vacated, invoices, onClose }: Props & { vacated: VacatedUn
     const [rent, setRent] = useState(String(initial.rent));
     const [elec, setElec] = useState(String(initial.electricity));
     const [isSaving, setIsSaving] = useState(false);
+    const [adjustStr, setAdjustStr] = useState("");
+    const [refundStr, setRefundStr] = useState("");
+    const [refundFrom, setRefundFrom] = useState<RefundSource>("cash");
+    const available = securityAvailable(vacated.securityDeposit || 0, vacated.securityDeduction || 0);
 
     // Changing the date, reading or invoice recalculates the suggested amounts.
     // A new date can fall in another rent cycle, so it also re-picks the invoice.
@@ -86,11 +96,29 @@ function VacateForm({ vacated, invoices, onClose }: Props & { vacated: VacatedUn
     const target = open.find(i => i.id === targetId);
     const amounts = { rent: Number(rent), electricity: Number(elec) };
     const update = target ? vacateUpdate(target, amounts) : null;
+    const priorPaid = target ? Number(target.amountPaid) || 0 : 0;
+    const finalTotal = target ? applyVacateAmounts(target, amounts).totalAmount : amounts.rent + amounts.electricity;
+    const outstanding = Math.max(0, finalTotal - priorPaid);
+    const settlement = available > 0
+        ? buildSecuritySettlement({
+            unit: { id: vacated.id, unitNumber: vacated.unitNumber, buildingId: vacated.buildingId, tenantEmail: vacated.tenantEmail, tenantName: vacated.tenantName },
+            invoice: { id: target?.id || "new", totalAmount: finalTotal, amountPaid: priorPaid, billingPeriod: target?.billingPeriod },
+            deposit: vacated.securityDeposit || 0, deduction: vacated.securityDeduction || 0,
+            adjust: Number(adjustStr) || 0, refund: Number(refundStr) || 0, refundFrom,
+            settledBy: settledBy || "employee", now: new Date().toISOString(),
+        })
+        : null;
     const errors = [
         ...(plan.readingError ? [plan.readingError] : []),
         ...vacateAmountErrors(amounts),
         ...(update?.kind === "blocked" ? [update.reason] : []),
+        ...(settlement?.errors ?? []),
     ];
+    const applyAdjust = (v: string) => {
+        const adj = Math.min(Math.max(0, Number(v) || 0), available, outstanding);
+        setAdjustStr(v === "" ? "" : String(adj));
+        setRefundStr(String(Math.max(0, available - adj)));
+    };
     const readingValue = finalReading.trim() === "" ? null : Number(finalReading);
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -100,20 +128,35 @@ function VacateForm({ vacated, invoices, onClose }: Props & { vacated: VacatedUn
         try {
             const record = finalBillRecord(plan, moveOutDate, readingValue);
             const batch = writeBatch(db);
+            const sec = settlement && (settlement.ledgerRow || settlement.refundRow) ? settlement : null;
+            const invoiceId = target ? target.id : "";
             let message = "";
             let createdId = "";
             if (target && update?.kind === "update") {
                 const { patch, clearPaidAt } = update;
-                batch.update(doc(db, COL.invoices, target.id), { ...patch, finalBill: record, moveOutDate, ...(clearPaidAt ? { paidAt: deleteField() } : {}) });
+                const secPatch = sec?.invoicePatch;
+                batch.update(doc(db, COL.invoices, target.id), {
+                    ...patch, finalBill: record, moveOutDate,
+                    ...(clearPaidAt && !secPatch?.paidAt ? { paidAt: deleteField() } : {}),
+                    ...(secPatch ?? {}),
+                    ...(sec ? { securitySettlement: sec.record } : {}),
+                });
+                if (sec?.ledgerRow) batch.set(doc(collection(db, COL.ledger)), { ...sec.ledgerRow, invoiceId });
                 message = `Invoice updated: ₹${patch.totalAmount.toLocaleString()} for ${vacated.unitNumber}${patch.status === "paid" ? " (already fully paid)" : ""}.`;
             } else if (!target) {
                 const inv = buildVacateInvoice({ unitId: vacated.id, unitNumber: vacated.unitNumber, tenantEmail: vacated.tenantEmail, amounts, finalBill: record });
-                batch.set(doc(db, COL.invoices, inv.invoiceId), inv.fields);
+                batch.set(doc(db, COL.invoices, inv.invoiceId), {
+                    ...inv.fields,
+                    ...(sec?.invoicePatch ?? {}),
+                    ...(sec ? { securitySettlement: sec.record } : {}),
+                });
+                if (sec?.ledgerRow) batch.set(doc(collection(db, COL.ledger)), { ...sec.ledgerRow, invoiceId: inv.invoiceId });
                 createdId = inv.invoiceId;
                 message = `Final invoice ₹${(amounts.rent + amounts.electricity).toLocaleString()} created for ${vacated.unitNumber}.`;
             } else {
                 return;
             }
+            if (sec?.refundRow) batch.set(doc(collection(db, COL.dailyLedger)), sec.refundRow);
             // The next tenant's first meter bill starts from the final reading.
             if (record.finalReading !== undefined) batch.update(doc(db, COL.units, vacated.id), { lastMeterReading: record.finalReading });
             await batch.commit();
@@ -127,7 +170,7 @@ function VacateForm({ vacated, invoices, onClose }: Props & { vacated: VacatedUn
         }
     };
 
-    const total = target ? applyVacateAmounts(target, amounts).totalAmount : amounts.rent + amounts.electricity;
+    const total = finalTotal;
 
     return (
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -164,6 +207,35 @@ function VacateForm({ vacated, invoices, onClose }: Props & { vacated: VacatedUn
                     <input type="number" min="0" value={elec} onChange={e => setElec(e.target.value)} className={inputCls} />
                 </label>
             </div>
+            {available > 0 && (
+                <div className="border border-green-200 bg-green-50 rounded-lg p-3 space-y-2" data-testid="security-settlement">
+                    <p className="text-xs font-bold text-green-900">
+                        💰 Security deposit: ₹{Number(vacated.securityDeposit || 0).toLocaleString()}
+                        {Number(vacated.securityDeduction) > 0 && ` − ₹${Number(vacated.securityDeduction).toLocaleString()} deduction`} = ₹{available.toLocaleString()} to settle
+                    </p>
+                    <div className="grid grid-cols-2 gap-3">
+                        <label className="text-xs text-gray-600">Adjust in this invoice (₹)
+                            <input type="number" min="0" value={adjustStr} placeholder="0" onChange={e => applyAdjust(e.target.value)} className={inputCls} />
+                        </label>
+                        <label className="text-xs text-gray-600">Refund to tenant (₹)
+                            <input type="number" min="0" value={refundStr} placeholder="0" onChange={e => setRefundStr(e.target.value)} className={inputCls} />
+                        </label>
+                    </div>
+                    <div className="flex gap-2">
+                        <button type="button" onClick={() => applyAdjust(String(Math.min(available, outstanding)))} className="text-[11px] font-bold px-2 py-1 rounded border border-green-300 text-green-800 bg-white">Adjust as much as possible, refund rest</button>
+                    </div>
+                    {Number(refundStr) > 0 && (
+                        <label className="text-xs text-gray-600 block">Refund paid from
+                            <select value={refundFrom} onChange={e => setRefundFrom(e.target.value as RefundSource)} className={inputCls}>
+                                <option value="cash">Cash</option>
+                                <option value="upi">UPI</option>
+                                <option value="owner">Owner</option>
+                            </select>
+                        </label>
+                    )}
+                    {settlement && settlement.errors.length === 0 && settlement.retained > 0 && <p className="text-[11px] text-amber-700">₹{settlement.retained.toLocaleString()} will not be adjusted or refunded.</p>}
+                </div>
+            )}
             {errors.length > 0 && <p className="text-xs text-red-600">{errors[0]}</p>}
             <div className="flex items-center justify-between gap-3">
                 <p className="font-bold text-gray-900">Total ₹{total.toLocaleString()}</p>

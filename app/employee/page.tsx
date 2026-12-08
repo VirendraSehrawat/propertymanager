@@ -475,6 +475,9 @@ export default function EmployeeDashboard() {
                 moveInDate: unit?.moveInDate || "",
                 lastMeterReading: Number(unit?.lastMeterReading || 0),
                 electricityRate: Number(unit?.electricityRate) > 0 ? Number(unit?.electricityRate) : electricityRate,
+                securityDeposit: deposit,
+                securityDeduction: deduction,
+                buildingId: unit?.buildingId,
             });
             const leaver = (unit?.tenantEmail || "").toLowerCase();
             const unpaidForUnit = allInvoices.filter(inv => inv.unitId === unitId && (inv.status === "unpaid" || inv.status === "pending")
@@ -1268,7 +1271,7 @@ export default function EmployeeDashboard() {
             )}
 
             {/* TRANSFER TENANT MODAL */}
-            <VacateInvoiceModal vacated={vacatedUnit} invoices={allInvoices} onClose={() => setVacatedUnit(null)} />
+            <VacateInvoiceModal vacated={vacatedUnit} invoices={allInvoices} settledBy={user?.email || ""} onClose={() => setVacatedUnit(null)} />
             {isTransferModalOpen && transferSourceUnit && (
                 <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4" onClick={() => setIsTransferModalOpen(false)}>
                     <div className="bg-white p-6 rounded-xl shadow-xl max-w-md w-full space-y-4 max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
