@@ -122,3 +122,62 @@ export function buildSecuritySettlement(input: SecuritySettlementInput): Securit
     }
     return result;
 }
+
+export interface SecurityMovement {
+    date: string;
+    unitId?: string;
+    unitNumber: string;
+    tenantName?: string;
+    amount: number;
+    kind: "collected" | "refunded" | "adjusted";
+}
+
+export interface SecurityMonthSummary {
+    collected: number;
+    refunded: number;
+    adjusted: number;
+    /** Total handed back by checkout: refunded + adjusted into the final bill. */
+    returned: number;
+    movements: SecurityMovement[];
+}
+
+/**
+ * Security-deposit movements in a month ("YYYY-MM"): deposits collected and
+ * refunded come from Daily Ledger rows; deposits adjusted against a final bill
+ * from `security-adjustment` ledger rows.
+ */
+export function securityMonthSummary(input: {
+    daily: { date?: string; direction?: string; category?: string; amount?: number; unitId?: string; unitNumber?: string; tenantName?: string; buildingId?: string; deleted?: boolean }[];
+    ledger: { type?: string; amountPaid?: number; createdAt?: string; unitId?: string; unitNumber?: string; deleted?: boolean }[];
+    ym: string;
+    buildingId?: string;
+    /** Building of a unit, for ledger rows that don't carry one. */
+    unitBuilding?: (unitId: string) => string | undefined;
+    tenantOf?: (unitId: string) => string | undefined;
+}): SecurityMonthSummary {
+    const { ym, buildingId } = input;
+    const movements: SecurityMovement[] = [];
+    for (const r of input.daily) {
+        if (r.deleted || !(r.date || "").startsWith(ym)) continue;
+        if (buildingId && r.buildingId && r.buildingId !== buildingId) continue;
+        if (buildingId && !r.buildingId && r.unitId && input.unitBuilding?.(r.unitId) !== buildingId) continue;
+        const amount = Number(r.amount) || 0;
+        if (r.direction === "inflow" && r.category === "security-deposit") {
+            movements.push({ date: r.date!, unitId: r.unitId, unitNumber: r.unitNumber || "", tenantName: r.tenantName, amount, kind: "collected" });
+        } else if (r.direction === "outflow" && r.category === "Security Refund") {
+            movements.push({ date: r.date!, unitId: r.unitId, unitNumber: r.unitNumber || "", tenantName: r.tenantName, amount, kind: "refunded" });
+        }
+    }
+    for (const r of input.ledger) {
+        if (r.deleted || r.type !== SECURITY_ADJUSTMENT_TYPE) continue;
+        const date = r.createdAt ? localDateKey(new Date(r.createdAt)) : "";
+        if (!date.startsWith(ym)) continue;
+        if (buildingId && (!r.unitId || input.unitBuilding?.(r.unitId) !== buildingId)) continue;
+        movements.push({ date, unitId: r.unitId, unitNumber: r.unitNumber || "", tenantName: r.unitId ? input.tenantOf?.(r.unitId) : undefined, amount: Number(r.amountPaid) || 0, kind: "adjusted" });
+    }
+    movements.sort((a, b) => a.date.localeCompare(b.date));
+    const sum = (k: SecurityMovement["kind"]) => movements.filter(m => m.kind === k).reduce((s, m) => s + m.amount, 0);
+    const refunded = sum("refunded");
+    const adjusted = sum("adjusted");
+    return { collected: sum("collected"), refunded, adjusted, returned: refunded + adjusted, movements };
+}

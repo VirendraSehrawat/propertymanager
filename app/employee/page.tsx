@@ -824,6 +824,7 @@ export default function EmployeeDashboard() {
                         onOpenCollections={() => setActiveTab("collections")}
                         onEnterMeter={(unitId, billingMonth) => { setMeterJump({ unitId, billingMonth }); setActiveTab("meter"); }}
                         allLedgerEntries={allLedgerEntries}
+                        dailyLedgerEntries={dailyLedgerEntries}
                         currentUserEmail={user?.email || ""}
                     />
                 )}

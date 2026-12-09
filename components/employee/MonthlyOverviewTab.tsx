@@ -8,6 +8,7 @@ import { categoryEmoji, normalizeExpenseCategory } from "@/lib/expenses";
 import { paymentReminderText, telLink, whatsAppLink } from "@/lib/contact";
 import { followUpStatus, type FollowUp, type FollowUpPayment } from "@/lib/followUp";
 import { isSameTenant } from "@/lib/paymentDue";
+import { securityMonthSummary } from "@/lib/securitySettlement";
 import { LogFollowUpModal } from "./modals/LogFollowUpModal";
 
 interface Unit {
@@ -53,8 +54,10 @@ interface Props {
     onOpenCollections?: () => void;
     /** Opens the Meter tab on this unit and billing month ("YYYY-MM"). */
     onEnterMeter?: (unitId: string, billingMonth: string) => void;
+    /** Daily Ledger rows — security deposits collected and refunded by checkout. */
+    dailyLedgerEntries?: Array<{ date?: string; direction?: string; category?: string; amount?: number; unitId?: string; unitNumber?: string; tenantName?: string; buildingId?: string; deleted?: boolean }>;
     /** Ledger payment rows — show whether a promise to pay was kept (§3.5). */
-    allLedgerEntries?: FollowUpPayment[];
+    allLedgerEntries?: Array<FollowUpPayment & { type?: string; unitNumber?: string }>;
     /** Staff email; enables 📝 Log follow-up when set. */
     currentUserEmail?: string;
     /** Called with "YYYY-MM" when an older month is picked, so the page can load it (§7.1). */
@@ -79,7 +82,7 @@ const GROUP_META: Record<Group, { label: string; emoji: string; color: string; b
     noInvoice: { label: "No Invoice Yet", emoji: "📭", color: "text-gray-700", bg: "bg-gray-50", border: "border-gray-200" },
 };
 
-export function MonthlyOverviewTab({ allUnits, buildings, allInvoices, allExpenses = [], onRecordPayment, onOpenCollections, onEnterMeter, allLedgerEntries = [], currentUserEmail, onNeedHistory }: Props) {
+export function MonthlyOverviewTab({ allUnits, buildings, allInvoices, allExpenses = [], onRecordPayment, onOpenCollections, onEnterMeter, allLedgerEntries = [], dailyLedgerEntries = [], currentUserEmail, onNeedHistory }: Props) {
     const [followUpFor, setFollowUpFor] = useState<{ unit: Unit; remaining: number } | null>(null);
     const [selectedMonth, setSelectedMonth] = useState<string>(currentMonthISO());
     const [buildingFilter, setBuildingFilter] = useState<string>("");
@@ -202,6 +205,15 @@ export function MonthlyOverviewTab({ allUnits, buildings, allInvoices, allExpens
             .sort((a, b) => b.total - a.total);
         return { rows, total: rows.reduce((s, r) => s + r.total, 0) };
     }, [allExpenses, selectedMonth, buildingFilter]);
+
+    const security = useMemo(() => securityMonthSummary({
+        daily: dailyLedgerEntries,
+        ledger: allLedgerEntries,
+        ym: selectedMonth,
+        buildingId: buildingFilter || undefined,
+        unitBuilding: id => allUnits.find(u => u.id === id)?.buildingId,
+        tenantOf: id => allUnits.find(u => u.id === id)?.tenantName,
+    }), [dailyLedgerEntries, allLedgerEntries, selectedMonth, buildingFilter, allUnits]);
 
     const actionClass = "inline-flex items-center gap-1 min-h-11 px-3 rounded-md text-xs font-bold border transition";
 
@@ -333,6 +345,31 @@ export function MonthlyOverviewTab({ allUnits, buildings, allInvoices, allExpens
                             <p className="text-[10px] text-gray-500">to bill</p>
                         </div>
                     </div>
+
+                    {/* 🔐 Security deposits collected and returned by checkout in the selected month */}
+                    {(security.movements.length > 0) && (
+                        <div className="mx-5 mt-4 border border-green-200 rounded-lg overflow-hidden" data-testid="security-summary">
+                            <div className="bg-green-50 px-3 py-2 text-sm font-bold text-green-800">🔐 Security deposits — {monthLabel}</div>
+                            <div className="grid grid-cols-3 text-center text-xs border-b border-green-100">
+                                <div className="p-2"><p className="text-gray-500">Deposited</p><p className="font-bold text-green-700">₹{security.collected.toLocaleString()}</p></div>
+                                <div className="p-2"><p className="text-gray-500">Returned at checkout</p><p className="font-bold text-red-700">₹{security.returned.toLocaleString()}</p></div>
+                                <div className="p-2"><p className="text-gray-500">Net</p><p className="font-bold text-gray-800">₹{(security.collected - security.returned).toLocaleString()}</p></div>
+                            </div>
+                            {(security.refunded > 0 || security.adjusted > 0) && (
+                                <p className="px-3 py-1 text-[10px] text-gray-500">Returned = ₹{security.refunded.toLocaleString()} refunded + ₹{security.adjusted.toLocaleString()} adjusted in the final bill</p>
+                            )}
+                            <div className="divide-y divide-gray-100">
+                                {security.movements.map((m, i) => (
+                                    <div key={`${m.date}-${m.unitNumber}-${m.kind}-${i}`} className="px-3 py-1.5 flex justify-between text-xs">
+                                        <span className="text-gray-700">{m.date.slice(8)}/{m.date.slice(5, 7)} · {m.unitNumber}{m.tenantName ? ` · ${m.tenantName}` : ""}</span>
+                                        <span className={m.kind === "collected" ? "text-green-700 font-bold" : "text-red-700 font-bold"}>
+                                            {m.kind === "collected" ? "Deposited +" : m.kind === "refunded" ? "Refunded −" : "Adjusted −"}₹{m.amount.toLocaleString()}
+                                        </span>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
 
                     {/* 💰 Expenses by Category — scoped to the selected month & building filter */}
                     {expenseBreakdown.rows.length > 0 && (
