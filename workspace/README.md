@@ -9,6 +9,8 @@ Agent-run organization for Property Manager. Agents are defined in `.github/agen
 | `development/` | Briefs for code work, QA reports (`qa/`) | feature-dev, qa-tester |
 | `operations/` | Collections follow-up, ledger audits, tenant support | planned: finance-ops, tenant-support |
 
+Skill: `auditor` (`.agents/skills/auditor`, linked into `.claude/skills/`) compares image data (meter photos, receipts, payment screenshots) with Firestore records; reports go in `operations/audits/`.
+
 Each folder has `briefs/` and `backlog.md`. `chief-of-staff` writes briefs (`<YYYY-MM-DD>-<slug>.md`) and delegates. Log decisions in `DECISIONS.md`.
 
 Flow: goal -> chief-of-staff brief -> specialist agent -> qa-tester / review -> human approval -> merge or send.
