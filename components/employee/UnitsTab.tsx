@@ -1,6 +1,7 @@
 "use client";
 
 import type { Building, Unit, CoTenant } from "@/types";
+import { compareUnitNames } from "@/lib/unitSort";
 
 interface UnitsTabProps {
     allUnits: Unit[];
@@ -81,7 +82,8 @@ export function UnitsTab({
                         </p>
                     ) : (
                         filteredBuildings.map(bldg => {
-                            let bldgUnits = allUnits.filter(u => u.buildingId === bldg.id);
+                            let bldgUnits = allUnits.filter(u => u.buildingId === bldg.id)
+                                .sort((a, b) => compareUnitNames(a.unitNumber, b.unitNumber));
                             if (searchLower) {
                                 bldgUnits = bldgUnits.filter(u =>
                                     (u.tenantName && u.tenantName.toLowerCase().includes(searchLower)) ||
