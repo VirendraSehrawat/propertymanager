@@ -135,7 +135,16 @@ export function UnitsTab({
                                                                 {unit.status === "vacant" && unit.readyForLet === true && unit.readyAt && (
                                                                     <p className="text-[10px] text-green-700 mt-0.5">✓ Ready since {new Date(unit.readyAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}{unit.readyBy ? ` · ${unit.readyBy}` : ""}</p>
                                                                 )}
-                                                                <p className="text-xs text-gray-500 mt-0.5">Rent: ₹{unit.baseRent || 8000}/mo{unit.securityDeposit ? ` · Deposit: ₹${Number(unit.securityDeposit).toLocaleString()}` : ""}{unit.paymentDay ? ` · Pays on: ${unit.paymentDay}th` : ""}</p>
+                                                                <p className="text-xs text-gray-500 mt-0.5">Rent: ₹{unit.baseRent || 8000}/mo{unit.paymentDay ? ` · Pays on: ${unit.paymentDay}th` : ""}</p>
+                                                                {unit.status === "occupied" && (
+                                                                    <p className="text-xs text-amber-800 mt-0.5">
+                                                                        🔐 Security: {unit.securityCollectedAt
+                                                                            ? `₹${Number(unit.securityDeposit || 0).toLocaleString()} deposited on ${new Date(unit.securityCollectedAt).toLocaleDateString("en-IN")}`
+                                                                            : unit.securityDeposit
+                                                                                ? `₹${Number(unit.securityDeposit).toLocaleString()} noted${unit.securityDepositDate ? ` on ${new Date(unit.securityDepositDate).toLocaleDateString("en-IN")}` : ""}, not collected`
+                                                                                : "not collected"}
+                                                                    </p>
+                                                                )}
                                                                 {unit.status === "occupied" && (
                                                                     <div className="mt-1.5 text-xs text-gray-600">
                                                                         <p>👤 {unit.tenantName || "—"}{unit.tenantEmail ? ` · ${unit.tenantEmail}` : ""}</p>

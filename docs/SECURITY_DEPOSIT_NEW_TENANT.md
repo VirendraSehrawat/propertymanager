@@ -61,3 +61,5 @@ A Daily Ledger inflow (category `parking`) is added and the unit remembers the m
 ## At move-out
 
 When the tenant is removed, the final-bill screen shows the deposit held (less any checklist deduction) and lets you **adjust it against the final invoice** and/or **refund the rest** (recorded as a Daily Ledger outflow, category `Security Refund`).
+
+See also: [Security Deposited section](SECURITY_DEPOSIT_SECTION.md) — how deposits are shown in the Daily Ledger.

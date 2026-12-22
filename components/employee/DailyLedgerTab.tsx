@@ -10,6 +10,9 @@ import { useUploadWithProgress, UploadProgressBar } from "@/lib/useUpload";
 import { localDateKey, splitInflowByMode } from "@/lib/payments";
 import { isDayClosed, type DayClose } from "@/lib/dayClose";
 import { DayClosePanel } from "./DayClosePanel";
+import { SecurityDepositedSection } from "./SecurityDepositedSection";
+import { SecurityByUnit } from "./SecurityByUnit";
+import { isSecurityDepositEntry, isSecurityRefundEntry } from "@/lib/securityDeposits";
 import { buildExpenseWrite, softDeletePatch } from "@/lib/expenseWrite";
 import { normalizeExpenseCategory } from "@/lib/expenses";
 import { rememberedBuilding } from "@/lib/prefs";
@@ -46,7 +49,7 @@ interface DailyLedgerEntry {
 }
 
 interface Building { id: string; name: string; }
-interface Unit { id: string; unitNumber: string; buildingId?: string; status?: string; tenantName?: string; tenantEmail?: string; baseRent?: number; lastMeterReading?: number; electricityRate?: number; }
+interface Unit { id: string; unitNumber: string; buildingId?: string; status?: string; tenantName?: string; tenantEmail?: string; baseRent?: number; lastMeterReading?: number; electricityRate?: number; securityDeposit?: number; securityCollectedAt?: string; }
 
 interface Props {
     entries: DailyLedgerEntry[];
@@ -78,6 +81,7 @@ export function DailyLedgerTab({ entries, buildings, allUnits, currentUserEmail,
     const [selectedDate, setSelectedDate] = useState(todayISO());
     const [selectedMonth, setSelectedMonth] = useState(currentMonthISO());
     const [buildingFilter, setBuildingFilter] = useState("");
+    const [securityOnly, setSecurityOnly] = useState(false);
     const selectDate = (date: string) => { setSelectedDate(date); onNeedHistory?.(date); };
 
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -185,6 +189,12 @@ export function DailyLedgerTab({ entries, buildings, allUnits, currentUserEmail,
         });
     }, [entries, viewMode, selectedDate, selectedMonth, buildingFilter]);
 
+    // The list can be narrowed to security rows; totals above stay for the whole scope.
+    const listEntries = useMemo(
+        () => securityOnly ? scopedEntries.filter(e => isSecurityDepositEntry(e) || isSecurityRefundEntry(e)) : scopedEntries,
+        [scopedEntries, securityOnly],
+    );
+
     const totals = useMemo(() => {
         const inflow = scopedEntries.filter(e => e.direction === "inflow").reduce((s, e) => s + Number(e.amount || 0), 0);
         const outflow = scopedEntries.filter(e => e.direction === "outflow").reduce((s, e) => s + Number(e.amount || 0), 0);
@@ -195,11 +205,11 @@ export function DailyLedgerTab({ entries, buildings, allUnits, currentUserEmail,
     const groupedByDay = useMemo(() => {
         if (viewMode !== "monthly") return null;
         const map: Record<string, DailyLedgerEntry[]> = {};
-        scopedEntries.forEach(e => {
+        listEntries.forEach(e => {
             (map[e.date] = map[e.date] || []).push(e);
         });
         return Object.entries(map).sort(([a], [b]) => b.localeCompare(a));
-    }, [scopedEntries, viewMode]);
+    }, [listEntries, viewMode]);
 
     return (
         <div className="space-y-4">
@@ -264,6 +274,10 @@ export function DailyLedgerTab({ entries, buildings, allUnits, currentUserEmail,
                         </div>
                     )}
 
+                    <SecurityDepositedSection entries={scopedEntries} scopeLabel={viewMode === "daily" ? selectedDate : selectedMonth} />
+
+                    <SecurityByUnit units={allUnits} buildingId={buildingFilter || undefined} />
+
                     {/* End-of-day close (whole day, every building) */}
                     {viewMode === "daily" && (
                         <DayClosePanel
@@ -278,11 +292,15 @@ export function DailyLedgerTab({ entries, buildings, allUnits, currentUserEmail,
                     )}
 
                     {/* Entry List */}
-                    {scopedEntries.length === 0 ? (
-                        <p className="text-sm text-gray-500 text-center py-8">No entries for this {viewMode === "daily" ? "day" : "month"}.</p>
+                    <label className="flex items-center gap-2 text-xs font-bold text-gray-700 min-h-11">
+                        <input type="checkbox" checked={securityOnly} onChange={(e) => setSecurityOnly(e.target.checked)} className="w-4 h-4" />
+                        🔐 Show security entries only
+                    </label>
+                    {listEntries.length === 0 ? (
+                        <p className="text-sm text-gray-500 text-center py-8">No {securityOnly ? "security " : ""}entries for this {viewMode === "daily" ? "day" : "month"}.</p>
                     ) : viewMode === "daily" ? (
                         <div className="divide-y divide-gray-100">
-                            {scopedEntries.slice().sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || "")).map(entry => (
+                            {listEntries.slice().sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || "")).map(entry => (
                                 <EntryRow key={entry.id} entry={entry} onDelete={handleDelete} onSetMode={handleSetMode} locked={isLocked(entry)} />
                             ))}
                         </div>

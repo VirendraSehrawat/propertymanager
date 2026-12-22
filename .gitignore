@@ -47,3 +47,8 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+
+# local audit / emulator output (may contain tenant data)
+audit-ledger-drift*.json
+firestore-debug.log
+*-debug.log
