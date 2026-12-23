@@ -1,5 +1,6 @@
 "use client";
 
+import { trackAction } from "@/lib/useUsageTracking";
 import { useState } from "react";
 import { arrayUnion, collection, doc, writeBatch } from "firebase/firestore";
 import { db } from "@/lib/firebase";
@@ -61,6 +62,7 @@ export function SecurityParkingForm({ unit, collectedBy, onSaved }: Props) {
                 ? { ...plan.unitPatch, parkingPaidMonths: [...(unit.parkingPaidMonths || []), plan.parkingMonth] }
                 : plan.unitPatch);
             toast.success(kind === "security" ? "Security deposit collected." : `Parking for ${monthLabel(month)} collected.`);
+            trackAction(kind === "security" ? "security_collected" : "parking_collected");
             setKind(null);
         } catch (err) {
             console.error(err);

@@ -11,3 +11,4 @@ export { AdminApplicationsTab } from "./AdminApplicationsTab";
 export { AdminAnnouncementsTab } from "./AdminAnnouncementsTab";
 export { AdminContactsTab } from "./AdminContactsTab";
 export { AdminSettingsTab } from "./AdminSettingsTab";
+export { AdminUsageTab } from "./AdminUsageTab";

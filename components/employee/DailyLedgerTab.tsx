@@ -1,5 +1,6 @@
 "use client";
 
+import { trackAction } from "@/lib/useUsageTracking";
 import { useMemo, useState } from "react";
 import { collection, doc, updateDoc, writeBatch } from "firebase/firestore";
 import { db } from "@/lib/firebase";
@@ -146,6 +147,7 @@ export function DailyLedgerTab({ entries, buildings, allUnits, currentUserEmail,
 
             setIsModalOpen(false);
             toast.success(savedMessage(outcome, "Outflow saved (also in Expenses)."));
+            trackAction("expense_added");
         } catch (err) {
             console.error(err);
             toast.error("Failed to save entry.");

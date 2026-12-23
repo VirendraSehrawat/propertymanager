@@ -364,6 +364,17 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // Usage tracking: staff append events about themselves; only the admin reads or prunes them.
+    match /usageEvents/{eventId} {
+      allow read: if isAdmin();
+      allow create: if isStaff() &&
+        request.resource.data.uid == request.auth.uid &&
+        request.resource.data.keys().hasOnly(['uid', 'email', 'role', 'type', 'tab', 'action', 'sessionId', 'at', 'device']) &&
+        request.resource.data.type in ['session_start', 'tab_view', 'action'];
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
     match /paymentReminders/{reminderId} {
       // Written only by the daily reminder job (Admin SDK). Staff can see who
       // was reminded so they only chase the rest.

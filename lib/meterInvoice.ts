@@ -32,6 +32,8 @@ export interface MeterUnit {
     paymentDay?: number;
     electricityRate?: number;
     lastMeterReading?: number;
+    /** "YYYY-MM-DD" the current tenant moved in. */
+    moveInDate?: string;
     /** Earlier tenants; the last move-out separates their invoices from the current tenant's. */
     tenantHistory?: { moveOutDate?: string }[];
 }
@@ -198,6 +200,12 @@ export interface MeterInvoiceResult {
     clearKeys: string[];
 }
 
+/** True when the current tenant moved in during or after the billing month. */
+export function isNewAllotment(unit: Pick<MeterUnit, "moveInDate">, billingMonth: string): boolean {
+    const moveInMonth = (unit.moveInDate || "").slice(0, 7);
+    return Boolean(moveInMonth) && moveInMonth >= billingMonth;
+}
+
 export function buildMeterInvoice(args: {
     unit: MeterUnit;
     billingMonth: string;
@@ -212,12 +220,14 @@ export function buildMeterInvoice(args: {
     const invoiceId = meterInvoiceId(unit.id, billingMonth);
     const billingPeriod = billingMonthLabel(billingMonth);
 
-    const unitsConsumed = unitsFromInput(input);
+    // A new allotment's first bill is rent only: no electricity, no earlier balance.
+    const newAllotment = isNewAllotment(unit, billingMonth);
+    const unitsConsumed = newAllotment ? 0 : unitsFromInput(input);
     const electricityRate = Number(unit.electricityRate) > 0 ? Number(unit.electricityRate) : defaultRate;
     const electricityCharge = unitsConsumed * electricityRate;
 
     // Only this unit's current tenant — never another unit's or a previous tenant's dues.
-    const tenantInvoices = currentTenantInvoices(invoices, unit);
+    const tenantInvoices = newAllotment ? [] : currentTenantInvoices(invoices, unit);
     const cfOpts = { excludeInvoiceId: invoiceId, excludeBillingPeriod: billingPeriod };
     const carryForward = carryForwardFromInvoices(tenantInvoices, cfOpts);
     const carryForwardSources = carryForwardBreakdown(tenantInvoices, cfOpts)

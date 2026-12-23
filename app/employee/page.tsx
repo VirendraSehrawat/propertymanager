@@ -36,6 +36,7 @@ import { CollectionsTab, OccupancyTab, LedgerTab, TicketsTab, MeterTab, Expenses
 import { DialogHost, confirmAction, toast } from "@/components/ui";
 import { EmployeeBottomNav, EmployeeSubTabs } from "@/components/employee/EmployeeNav";
 import { persistTab, readInitialTab, type EmployeeTab } from "@/lib/employeeNav";
+import { useUsageTracking } from "@/lib/useUsageTracking";
 import { buildVacatePlan } from "@/lib/vacateInvoice";
 import { VacateInvoiceModal, type VacatedUnit } from "@/components/employee/modals/VacateInvoiceModal";
 import { formerTenants, formerTenantEditUpdates, type FormerTenantEdit } from "@/lib/formerTenants";
@@ -58,6 +59,7 @@ export default function EmployeeDashboard() {
         setActiveTabState(tab);
         persistTab(tab);
     }, []);
+    useUsageTracking(user, role, activeTab);
 
     // Meter Reading States
     const [occupiedUnits, setOccupiedUnits] = useState<Unit[]>([]);

@@ -38,6 +38,8 @@ export const COL = {
     tenants: "tenants",
     settings: "settings",
     tgMessages: "tgMessages",
+    /** Per-user app usage events (sessions, screen views, key actions). No tenant data. */
+    usageEvents: "usageEvents",
 } as const;
 
 /** Union of all known collection names. */

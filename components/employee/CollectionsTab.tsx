@@ -1,5 +1,6 @@
 "use client";
 
+import { trackAction } from "@/lib/useUsageTracking";
 import { useEffect, useRef, useState } from "react";
 import { doc, updateDoc, deleteField } from "firebase/firestore";
 import { db } from "@/lib/firebase";
@@ -366,6 +367,7 @@ export function CollectionsTab({ allInvoices, occupiedUnits, electricityRate, op
             const credit = plan.ledgerRows.find(r => r.type === "credit");
             if (credit) toast.info(savedMessage(outcome, `🪙 ₹${credit.amountPaid.toLocaleString()} recorded as an advance for ${inv.unitNumber}.`));
             else toast.success(savedMessage(outcome, `Payment of ₹${received.toLocaleString()} recorded for ${inv.unitNumber}.`));
+            trackAction("payment_recorded");
             setSettleInvoice(null);
         } catch (error) {
             console.error(error);
@@ -490,6 +492,7 @@ export function CollectionsTab({ allInvoices, occupiedUnits, electricityRate, op
             const { outcome } = await commitPaymentPlan(db, pending.plan, { idempotencyKey: pending.key });
             pendingMasterPayment.current = null;
             toast.success(savedMessage(outcome, `Payment of ₹${payload.received.toLocaleString()} recorded for ${m.tenantName || "the corporate invoice"}.`));
+            trackAction("payment_recorded");
             setSettleMaster(null);
         } catch (e) {
             toast.error(e instanceof Error ? e.message : String(e));

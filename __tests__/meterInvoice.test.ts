@@ -184,3 +184,24 @@ describe("custom invoice", () => {
         expect(inv.fields.customItems).toHaveLength(1);
     });
 });
+
+describe("buildMeterInvoice — new allotment", () => {
+    const input = { previousReading: 1000, currentReading: 1080 };
+    const oldDues: MeterHistoryInvoice[] = [
+        { id: "old", unitId: "u1", tenantEmail: "t@x.com", billingPeriod: "August 2026", status: "unpaid", baseRent: 5000, totalAmount: 5000, amountPaid: 0 },
+    ];
+
+    it("bills rent only — no electricity, no previous balance — in the move-in month", () => {
+        const r = buildMeterInvoice({ unit: { ...unit, moveInDate: "2026-10-03" }, billingMonth: "2026-10", input, defaultRate: 8, invoices: oldDues, now: NOW });
+        expect(r.electricityCharge).toBe(0);
+        expect(r.carryForward).toBe(0);
+        expect(r.totalAmount).toBe(5000);
+        expect(r.fields.carryForward).toBeUndefined();
+    });
+
+    it("still bills electricity and carry-forward for an established tenant", () => {
+        const r = buildMeterInvoice({ unit: { ...unit, moveInDate: "2026-01-03" }, billingMonth: "2026-10", input, defaultRate: 8, invoices: oldDues, now: NOW });
+        expect(r.electricityCharge).toBe(640);
+        expect(r.carryForward).toBe(5000);
+    });
+});

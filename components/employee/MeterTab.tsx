@@ -1,5 +1,6 @@
 "use client";
 
+import { trackAction } from "@/lib/useUsageTracking";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { doc, getDoc, writeBatch, deleteField } from "firebase/firestore";
 import { db } from "@/lib/firebase";
@@ -304,6 +305,7 @@ export function MeterTab({ occupiedUnits, allInvoices, electricityRate, building
             setSavedUnitIds(saved);
             setLocalDrafts(drafts);
             const nextUnit = advanceFrom(unit.id, { saved, drafts });
+            trackAction("meter_invoice_created");
             showToast(
                 `✅ ${unit.unitNumber}: ₹${result.totalAmount.toLocaleString()} invoice (${result.unitsConsumed} units)` +
                 (nextUnit ? ` · Next: ${nextUnit.unitNumber}` : " · Round complete 🎉"),
@@ -342,6 +344,7 @@ export function MeterTab({ occupiedUnits, allInvoices, electricityRate, building
             const drafts = { ...localDrafts, [unit.id]: draft };
             setLocalDrafts(drafts);
             const nextUnit = advanceFrom(unit.id, { drafts });
+            trackAction("meter_reading_saved");
             showToast(
                 `📝 ${unit.unitNumber}: reading ${input.currentReading ?? `${input.manualUnits} units`} saved as draft` +
                 (nextUnit ? ` · Next: ${nextUnit.unitNumber}` : " · All readings taken"),

@@ -18,6 +18,7 @@ import { COL } from "@/lib/collections";
 import { DialogHost } from "@/components/ui";
 import { closesNeedingReview, type DayClose } from "@/lib/dayClose";
 import { useAuth } from "@/context/AuthContext";
+import { useUsageTracking } from "@/lib/useUsageTracking";
 import type {
     Building,
     Invoice,
@@ -40,6 +41,7 @@ import {
     AdminTenantsTab,
     AdminInvoicesTab,
     AdminExpensesTab,
+    AdminUsageTab,
     AdminLedgerTab,
     AdminPaymentLookupTab,
     AdminUsersTab,
@@ -60,6 +62,7 @@ type AdminTab =
     | "payments"
     | "daily"
     | "users"
+    | "usage"
     | "maintenance"
     | "applications"
     | "announcements"
@@ -71,6 +74,7 @@ export default function AdminDashboard() {
     const router = useRouter();
 
     const [activeTab, setActiveTab] = useState<AdminTab>("overview");
+    useUsageTracking(user, role, activeTab);
 
     // Core Data States
     const [buildings, setBuildings] = useState<Building[]>([]);
@@ -338,6 +342,7 @@ export default function AdminDashboard() {
                         <TabButton isActive={activeTab === "ledger"} onClick={() => setActiveTab("ledger")} label="📑 Ledger" />
                         <TabButton isActive={activeTab === "payments"} onClick={() => setActiveTab("payments")} label="🔎 Find Payments" />
                         <TabButton isActive={activeTab === "daily"} onClick={() => setActiveTab("daily")} label="📅 Daily Ledger" count={closesNeedingReview(dayCloses).length || undefined} />
+                        <TabButton isActive={activeTab === "usage"} onClick={() => setActiveTab("usage")} label="📈 Usage" />
                         <TabButton isActive={activeTab === "users"} onClick={() => setActiveTab("users")} label="👤 Users" count={allUsers.length} />
                         <TabButton isActive={activeTab === "maintenance"} onClick={() => setActiveTab("maintenance")} label="🛠️ Repairs" count={maintenanceTickets.filter(t => t.status !== "resolved").length} />
                         <TabButton isActive={activeTab === "applications"} onClick={() => setActiveTab("applications")} label="📝 Applications" count={applications.length} />
@@ -425,6 +430,8 @@ export default function AdminDashboard() {
                         canReopenDays
                     />
                 )}
+
+                {activeTab === "usage" && <AdminUsageTab />}
 
                 {activeTab === "users" && (
                     <AdminUsersTab users={allUsers} currentUserId={user?.uid} />

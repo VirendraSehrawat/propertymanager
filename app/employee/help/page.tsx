@@ -507,6 +507,8 @@ export default function EmployeeHelpPage() {
                     </div>
                 </section>
 
+                <p className="text-center text-xs text-gray-500 pt-2">📈 The app records when you open it, which screens you use and key actions (like a payment saved) so the manager can see usage. No tenant details are recorded.</p>
+
                 <p className="text-center text-xs text-gray-400 pt-2">Last updated 28 November 2026 · If a rule here disagrees with the app, the app is authoritative — please notify the manager.</p>
             </main>
         </div>

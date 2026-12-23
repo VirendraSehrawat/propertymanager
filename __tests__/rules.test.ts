@@ -194,3 +194,23 @@ describe("paymentReminders — server-written", () => {
         await assertFails(setDoc(doc(admin(), "paymentReminders", "r2"), { unitId: "u1" }));
     });
 });
+
+describe("usageEvents — staff append, admin read", () => {
+    const event = { uid: "emp1", email: "e@x.com", role: "employee", type: "tab_view", tab: "daily", sessionId: "s1", at: now(), device: "mobile" };
+
+    it("employee can log an event about themselves", async () => {
+        await assertSucceeds(setDoc(doc(employee(), "usageEvents", "e1"), event));
+    });
+
+    it("employee CANNOT log an event for someone else or add extra fields", async () => {
+        await assertFails(setDoc(doc(employee(), "usageEvents", "e2"), { ...event, uid: "other" }));
+        await assertFails(setDoc(doc(employee(), "usageEvents", "e3"), { ...event, tenantName: "X" }));
+    });
+
+    it("only admin can read; nobody can edit", async () => {
+        await seed(["usageEvents", "e4"], event);
+        await assertFails(getDoc(doc(employee(), "usageEvents", "e4")));
+        await assertSucceeds(getDoc(doc(admin(), "usageEvents", "e4")));
+        await assertFails(updateDoc(doc(admin(), "usageEvents", "e4"), { tab: "home" }));
+    });
+});
