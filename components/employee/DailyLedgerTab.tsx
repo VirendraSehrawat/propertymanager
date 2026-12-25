@@ -157,7 +157,7 @@ export function DailyLedgerTab({ entries, buildings, allUnits, currentUserEmail,
     });
 
     const handleDelete = async (entry: DailyLedgerEntry) => {
-        const reason = await askReason({ title: `Delete ${entry.direction} entry of ₹${Number(entry.amount).toLocaleString()}?`, message: entry.description || entry.category });
+        const reason = await askReason({ title: `Delete ${entry.direction} entry of ₹${Number(entry.amount).toLocaleString("en-IN")}?`, message: entry.description || entry.category });
         if (!reason) return; // cancelled
         try {
             // The row and its mirrored expense are deleted together.
@@ -253,25 +253,25 @@ export function DailyLedgerTab({ entries, buildings, allUnits, currentUserEmail,
                     <div className="grid grid-cols-3 gap-2">
                         <div className="bg-green-50 border border-green-200 rounded-xl p-3 text-center">
                             <p className="text-[10px] font-bold text-green-600 uppercase">Inflow</p>
-                            <p className="text-lg font-bold text-green-700">₹{totals.inflow.toLocaleString()}</p>
+                            <p className="text-lg font-bold text-green-700">₹{totals.inflow.toLocaleString("en-IN")}</p>
                         </div>
                         <div className="bg-red-50 border border-red-200 rounded-xl p-3 text-center">
                             <p className="text-[10px] font-bold text-red-600 uppercase">Outflow</p>
-                            <p className="text-lg font-bold text-red-700">₹{totals.outflow.toLocaleString()}</p>
+                            <p className="text-lg font-bold text-red-700">₹{totals.outflow.toLocaleString("en-IN")}</p>
                         </div>
                         <div className={`border rounded-xl p-3 text-center ${totals.net >= 0 ? "bg-emerald-50 border-emerald-200" : "bg-orange-50 border-orange-200"}`}>
                             <p className="text-[10px] font-bold uppercase text-gray-600">Net</p>
-                            <p className={`text-lg font-bold ${totals.net >= 0 ? "text-emerald-700" : "text-orange-700"}`}>₹{totals.net.toLocaleString()}</p>
+                            <p className={`text-lg font-bold ${totals.net >= 0 ? "text-emerald-700" : "text-orange-700"}`}>₹{totals.net.toLocaleString("en-IN")}</p>
                         </div>
                     </div>
 
                     {/* Inflow by payment mode — cash is what should be in hand */}
                     {totals.inflow > 0 && (
                         <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] bg-gray-50 border border-gray-200 rounded-lg px-3 py-2">
-                            <span className="text-gray-700">💵 Cash in hand <span className="font-bold text-green-700">₹{totals.byMode.cash.toLocaleString()}</span></span>
-                            <span className="text-gray-700">📱 UPI / Bank <span className="font-bold text-indigo-700">₹{totals.byMode.digital.toLocaleString()}</span></span>
+                            <span className="text-gray-700">💵 Cash in hand <span className="font-bold text-green-700">₹{totals.byMode.cash.toLocaleString("en-IN")}</span></span>
+                            <span className="text-gray-700">📱 UPI / Bank <span className="font-bold text-indigo-700">₹{totals.byMode.digital.toLocaleString("en-IN")}</span></span>
                             {totals.byMode.unspecified > 0 && (
-                                <span className="text-gray-500">❔ Mode not recorded <span className="font-bold">₹{totals.byMode.unspecified.toLocaleString()}</span></span>
+                                <span className="text-gray-500">❔ Mode not recorded <span className="font-bold">₹{totals.byMode.unspecified.toLocaleString("en-IN")}</span></span>
                             )}
                         </div>
                     )}
@@ -319,8 +319,8 @@ export function DailyLedgerTab({ entries, buildings, allUnits, currentUserEmail,
                                                 <p className="text-[10px] text-gray-500">{list.length} entries</p>
                                             </div>
                                             <div className="flex gap-3 text-[11px]">
-                                                <span className="text-green-700 font-bold">+₹{dayIn.toLocaleString()}</span>
-                                                <span className="text-red-700 font-bold">−₹{dayOut.toLocaleString()}</span>
+                                                <span className="text-green-700 font-bold">+₹{dayIn.toLocaleString("en-IN")}</span>
+                                                <span className="text-red-700 font-bold">−₹{dayOut.toLocaleString("en-IN")}</span>
                                             </div>
                                         </div>
                                         <div className="divide-y divide-gray-100">
@@ -403,7 +403,7 @@ function EntryRow({ entry, onDelete, onSetMode, locked, compact }: {
                 </div>
             </div>
             <div className="text-right shrink-0 flex flex-col items-end gap-1">
-                <p className={`font-bold ${isInflow ? "text-green-700" : "text-red-700"}`}>{isInflow ? "+" : "−"}₹{Number(entry.amount).toLocaleString()}</p>
+                <p className={`font-bold ${isInflow ? "text-green-700" : "text-red-700"}`}>{isInflow ? "+" : "−"}₹{Number(entry.amount).toLocaleString("en-IN")}</p>
                 {entry.receiptUrl && (
                     <a href={entry.receiptUrl} target="_blank" rel="noopener noreferrer" title="View receipt" className="block">
                         {/* eslint-disable-next-line @next/next/no-img-element */}

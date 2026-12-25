@@ -61,7 +61,7 @@ export function TodayCard({ today, onNavigate, onRecordPayment, remindedUnitIds,
                             <p className="text-[11px] text-gray-600 truncate">{item.tenantName || "—"} · {item.billingPeriod}{item.invoiceCount > 1 ? ` +${item.invoiceCount - 1} more` : ""}</p>
                             {item.followUpLabel && <p className="text-[10px] text-gray-500">📝 {item.followUpLabel}</p>}
                         </div>
-                        <p className="font-bold text-red-700 text-sm shrink-0">₹{item.remaining.toLocaleString()}</p>
+                        <p className="font-bold text-red-700 text-sm shrink-0">₹{item.remaining.toLocaleString("en-IN")}</p>
                     </div>
                     <div className="flex flex-wrap gap-1.5 mt-1.5">
                         {item.corporate || !onRecordPayment ? (

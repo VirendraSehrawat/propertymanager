@@ -53,24 +53,24 @@ export function AdminOverviewTab({
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                 <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
                     <p className="text-xs font-bold text-gray-500 uppercase">Total Revenue (All Time)</p>
-                    <p className="text-2xl font-black text-emerald-600 mt-2">₹{totalIncome.toLocaleString()}</p>
+                    <p className="text-2xl font-black text-emerald-600 mt-2">₹{totalIncome.toLocaleString("en-IN")}</p>
                     <p className="text-[11px] text-gray-400 mt-1">{paidInvoices.length} settled payments</p>
                 </div>
                 <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
                     <p className="text-xs font-bold text-gray-500 uppercase">Total Expenses</p>
-                    <p className="text-2xl font-black text-rose-600 mt-2">₹{totalExpenses.toLocaleString()}</p>
+                    <p className="text-2xl font-black text-rose-600 mt-2">₹{totalExpenses.toLocaleString("en-IN")}</p>
                     <p className="text-[11px] text-gray-400 mt-1">{expenses.length} expense records</p>
                 </div>
                 <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
                     <p className="text-xs font-bold text-gray-500 uppercase">Net Profit</p>
                     <p className={`text-2xl font-black mt-2 ${netProfit >= 0 ? "text-emerald-600" : "text-rose-600"}`}>
-                        ₹{netProfit.toLocaleString()}
+                        ₹{netProfit.toLocaleString("en-IN")}
                     </p>
                     <p className="text-[11px] text-gray-400 mt-1">Revenue minus expenses</p>
                 </div>
                 <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
                     <p className="text-xs font-bold text-gray-500 uppercase">Pending Verification</p>
-                    <p className="text-2xl font-black text-amber-600 mt-2">₹{monthVerificationAmount.toLocaleString()}</p>
+                    <p className="text-2xl font-black text-amber-600 mt-2">₹{monthVerificationAmount.toLocaleString("en-IN")}</p>
                     <p className="text-[11px] text-gray-400 mt-1">{pendingInvoices.length} invoices awaiting review</p>
                 </div>
             </div>
@@ -99,17 +99,17 @@ export function AdminOverviewTab({
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
                         <div className="bg-blue-50/60 border border-blue-100 rounded-xl p-4">
                             <p className="text-xs font-bold text-blue-700 uppercase">Total Billed</p>
-                            <p className="text-xl font-bold text-gray-900 mt-1">₹{monthTotalExpected.toLocaleString()}</p>
-                            <p className="text-[11px] text-gray-500 mt-1">Rent: ₹{monthRentExpected.toLocaleString()} · Elec: ₹{monthElecExpected.toLocaleString()}</p>
+                            <p className="text-xl font-bold text-gray-900 mt-1">₹{monthTotalExpected.toLocaleString("en-IN")}</p>
+                            <p className="text-[11px] text-gray-500 mt-1">Rent: ₹{monthRentExpected.toLocaleString("en-IN")} · Elec: ₹{monthElecExpected.toLocaleString("en-IN")}</p>
                         </div>
                         <div className="bg-emerald-50/60 border border-emerald-100 rounded-xl p-4">
                             <p className="text-xs font-bold text-emerald-700 uppercase">Total Collected</p>
-                            <p className="text-xl font-bold text-emerald-800 mt-1">₹{monthCollected.toLocaleString()}</p>
+                            <p className="text-xl font-bold text-emerald-800 mt-1">₹{monthCollected.toLocaleString("en-IN")}</p>
                             <p className="text-[11px] text-gray-500 mt-1">{monthPaid.length} of {monthInvoices.length} invoices paid</p>
                         </div>
                         <div className="bg-rose-50/60 border border-rose-100 rounded-xl p-4">
                             <p className="text-xs font-bold text-rose-700 uppercase">Uncollected / Pending</p>
-                            <p className="text-xl font-bold text-rose-800 mt-1">₹{monthPendingAmount.toLocaleString()}</p>
+                            <p className="text-xl font-bold text-rose-800 mt-1">₹{monthPendingAmount.toLocaleString("en-IN")}</p>
                             <p className="text-[11px] text-gray-500 mt-1">{monthUnpaid.length} invoices remaining</p>
                         </div>
                     </div>

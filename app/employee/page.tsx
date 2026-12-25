@@ -424,7 +424,7 @@ export default function EmployeeDashboard() {
             setIsAssignModalOpen(false); setAssignUnit(null); setAssignEmail(""); setAssignName(""); setAssignPhone(""); setAssignPaymentDay(""); setAssignSecurityDeposit(""); setAssignExistingUnit("");
             const verb = assignMode === "new" ? "moved in to" : "transferred to";
             toast.success(firstInvoice
-                ? `✅ Tenant ${verb} ${assignUnit.unitNumber}.\n\n📄 First invoice ₹${firstInvoice.rent.rent.toLocaleString()} created for ${firstInvoice.rent.rentPeriod}${firstInvoice.rent.fullMonth ? "" : ` (${firstInvoice.rent.days} days)`}. It's in Collections.`
+                ? `✅ Tenant ${verb} ${assignUnit.unitNumber}.\n\n📄 First invoice ₹${firstInvoice.rent.rent.toLocaleString("en-IN")} created for ${firstInvoice.rent.rentPeriod}${firstInvoice.rent.fullMonth ? "" : ` (${firstInvoice.rent.days} days)`}. It's in Collections.`
                 : `✅ Tenant ${verb} ${assignUnit.unitNumber}.\n\n📄 No invoice created. The next Meter round will bill rent and electricity from reading ${openingReading}.`);
         } catch (error) { console.error(error); toast.error("Failed to assign tenant."); } finally { setIsAssigning(false); }
     };
@@ -461,7 +461,7 @@ export default function EmployeeDashboard() {
 
         let msg = "Their details move to the unit's tenant history.";
         if (deposit > 0) {
-            msg = `💰 Security Deposit: ₹${deposit.toLocaleString()}${deduction > 0 ? `\n⚠️ Deduction: ₹${deduction.toLocaleString()}` : ""}\n✅ Refund Due: ₹${refund.toLocaleString()}\n\nMake sure to return the security deposit to the tenant.`;
+            msg = `💰 Security Deposit: ₹${deposit.toLocaleString("en-IN")}${deduction > 0 ? `\n⚠️ Deduction: ₹${deduction.toLocaleString("en-IN")}` : ""}\n✅ Refund Due: ₹${refund.toLocaleString("en-IN")}\n\nMake sure to return the security deposit to the tenant.`;
         }
         if (!(await confirmAction({ title: `Remove tenant from ${unit?.unitNumber || "this unit"}?`, message: msg, confirmLabel: "Remove tenant", destructive: true }))) return;
         try {
@@ -489,7 +489,7 @@ export default function EmployeeDashboard() {
                 : "";
             const readyNote = `\n\n🧹 ${unit?.unitNumber || "The unit"} shows as "Getting ready" in Units until you mark it ready for the next tenant.`;
             if (deposit > 0) {
-                toast.success(`✅ Tenant removed.\n\n💰 Please return ₹${refund.toLocaleString()} security deposit to the tenant.${unpaidNote}${readyNote}`);
+                toast.success(`✅ Tenant removed.\n\n💰 Please return ₹${refund.toLocaleString("en-IN")} security deposit to the tenant.${unpaidNote}${readyNote}`);
             } else {
                 toast.success(`✅ Tenant removed.${unpaidNote}${readyNote}`);
             }
@@ -729,7 +729,7 @@ export default function EmployeeDashboard() {
                                             <button onClick={() => { openTenantProfile(u); setGlobalSearch(""); }} className="text-left flex-1 min-w-0">
                                                 <p className="font-bold text-gray-900 text-sm">{u.tenantName || u.tenantEmail || "—"}</p>
                                                 <p className="text-[10px] text-gray-500">{u.unitNumber} {u.tenantPhone ? `· ${u.tenantPhone}` : ""}</p>
-                                                {duePending && <p className="text-[10px] font-bold text-red-600 mt-0.5">Due ₹{due.toLocaleString()} · {duePending.billingPeriod}</p>}
+                                                {duePending && <p className="text-[10px] font-bold text-red-600 mt-0.5">Due ₹{due.toLocaleString("en-IN")} · {duePending.billingPeriod}</p>}
                                             </button>
                                             {duePending ? (
                                                 <button
@@ -1003,13 +1003,13 @@ export default function EmployeeDashboard() {
                                                         <span className="font-bold text-gray-800">{inv.billingPeriod}</span>
                                                         <span className={`text-[9px] font-bold uppercase px-1.5 py-0.5 rounded ${inv.status === "paid" ? "bg-green-100 text-green-700" : inv.status === "written-off" ? "bg-gray-200 text-gray-600" : paid > 0 ? "bg-amber-100 text-amber-700" : "bg-red-100 text-red-700"}`}>{inv.status}</span>
                                                     </div>
-                                                    <p className="text-[11px] text-gray-600 mt-0.5">₹{total.toLocaleString()} total · ₹{paid.toLocaleString()} paid{total - paid > 0 ? ` · ₹${(total - paid).toLocaleString()} due` : ""}</p>
+                                                    <p className="text-[11px] text-gray-600 mt-0.5">₹{total.toLocaleString("en-IN")} total · ₹{paid.toLocaleString("en-IN")} paid{total - paid > 0 ? ` · ₹${(total - paid).toLocaleString("en-IN")} due` : ""}</p>
                                                     {payments.length > 0 && (
                                                         <div className="mt-1 pl-2 border-l-2 border-indigo-200 space-y-0.5">
                                                             {payments.map(p => (
                                                                 <div key={p.id} className="flex justify-between text-[10px] text-gray-500">
                                                                     <span>{p.createdAt ? new Date(p.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : "—"} · {(p.paymentMode || "cash").toUpperCase()}{p.paymentReference ? ` · ${p.paymentReference}` : ""}</span>
-                                                                    <span className="font-bold text-gray-700">₹{Number(p.amountPaid || 0).toLocaleString()}</span>
+                                                                    <span className="font-bold text-gray-700">₹{Number(p.amountPaid || 0).toLocaleString("en-IN")}</span>
                                                                 </div>
                                                             ))}
                                                         </div>
@@ -1068,7 +1068,7 @@ export default function EmployeeDashboard() {
                             <div className="bg-green-50 px-5 py-4 border-b border-green-200 flex justify-between items-center">
                                 <div>
                                     <h2 className="text-lg font-bold text-green-800">💵 Collected Today</h2>
-                                    <p className="text-xs text-green-600 mt-0.5">{new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" })} · {todays.length} payment{todays.length !== 1 ? "s" : ""} · ₹{total.toLocaleString()}</p>
+                                    <p className="text-xs text-green-600 mt-0.5">{new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" })} · {todays.length} payment{todays.length !== 1 ? "s" : ""} · ₹{total.toLocaleString("en-IN")}</p>
                                 </div>
                                 <button onClick={() => setIsTodayCollectionsOpen(false)} className="text-2xl text-gray-400 hover:text-gray-700">×</button>
                             </div>
@@ -1097,12 +1097,12 @@ export default function EmployeeDashboard() {
                                                     {row.paymentNote && <p className="text-[10px] text-gray-500 mt-0.5">📝 {row.paymentNote}</p>}
                                                 </div>
                                                 <div className="text-right shrink-0">
-                                                    <p className="font-bold text-green-700 text-base">₹{Number(row.amountPaid || 0).toLocaleString()}</p>
+                                                    <p className="font-bold text-green-700 text-base">₹{Number(row.amountPaid || 0).toLocaleString("en-IN")}</p>
                                                     {row.type === "partial-payment" && row.balance < 0 && (
-                                                        <p className="text-[10px] text-amber-700 mt-0.5">₹{Math.abs(row.balance).toLocaleString()} still due</p>
+                                                        <p className="text-[10px] text-amber-700 mt-0.5">₹{Math.abs(row.balance).toLocaleString("en-IN")} still due</p>
                                                     )}
                                                     {row.type !== "partial-payment" && Number(row.invoiceAmount || 0) > 0 && (
-                                                        <p className="text-[10px] text-gray-500 mt-0.5">of ₹{Number(row.invoiceAmount).toLocaleString()} invoice</p>
+                                                        <p className="text-[10px] text-gray-500 mt-0.5">of ₹{Number(row.invoiceAmount).toLocaleString("en-IN")} invoice</p>
                                                     )}
                                                 </div>
                                             </div>
@@ -1112,7 +1112,7 @@ export default function EmployeeDashboard() {
                             </div>
                             <div className="px-5 py-3 border-t border-gray-200 flex justify-between items-center bg-gray-50">
                                 <span className="text-sm font-bold text-gray-700">Total</span>
-                                <span className="text-lg font-bold text-green-700">₹{total.toLocaleString()}</span>
+                                <span className="text-lg font-bold text-green-700">₹{total.toLocaleString("en-IN")}</span>
                             </div>
                         </div>
                     </div>
@@ -1186,7 +1186,7 @@ export default function EmployeeDashboard() {
                                 </label>
                                 {assignFirstInvoice && assignRentPreview && (
                                     <p>
-                                        Rent <strong>₹{assignRentPreview.rent.toLocaleString()}</strong> for {assignRentPreview.rentPeriod}
+                                        Rent <strong>₹{assignRentPreview.rent.toLocaleString("en-IN")}</strong> for {assignRentPreview.rentPeriod}
                                         {assignRentPreview.fullMonth ? " (full month)" : ` (${assignRentPreview.days} days, pro-rated)`}.
                                         {" "}No electricity — billing starts from the opening reading.
                                     </p>

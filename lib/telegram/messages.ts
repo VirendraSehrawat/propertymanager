@@ -26,9 +26,9 @@ export interface InvoiceContext {
 }
 
 export async function sendInvoiceCreated(chatId: string, ctx: InvoiceContext): Promise<SendMessageResult> {
-    const rentLine = ctx.baseRent ? `• Rent:          ₹${ctx.baseRent.toLocaleString()}\n` : "";
+    const rentLine = ctx.baseRent ? `• Rent:          ₹${ctx.baseRent.toLocaleString("en-IN")}\n` : "";
     const elecLine = ctx.electricityCharge
-        ? `• Electricity:   ₹${ctx.electricityCharge.toLocaleString()}\n`
+        ? `• Electricity:   ₹${ctx.electricityCharge.toLocaleString("en-IN")}\n`
         : "";
     const greeting = ctx.audit
         ? `🧾 <b>Invoice generated</b>`
@@ -42,7 +42,7 @@ export async function sendInvoiceCreated(chatId: string, ctx: InvoiceContext): P
         `${header}\n\n` +
         rentLine +
         elecLine +
-        `• <b>Total due:    ₹${ctx.totalAmount.toLocaleString()}</b>\n` +
+        `• <b>Total due:    ₹${ctx.totalAmount.toLocaleString("en-IN")}</b>\n` +
         (ctx.dueDate ? `\nPlease pay by <b>${esc(ctx.dueDate)}</b>.\n` : "") +
         (ctx.payeeName ? `\n— ${esc(ctx.payeeName)}` : "");
 
@@ -79,7 +79,7 @@ export async function sendPaymentReceived(chatId: string, ctx: PaymentContext): 
         `Unit <b>${esc(ctx.unitNumber || "")}</b>` +
         (ctx.tenantName ? `  (${esc(ctx.tenantName)})` : "") +
         `\n` +
-        `Amount: <b>₹${ctx.amount.toLocaleString()}</b>` +
+        `Amount: <b>₹${ctx.amount.toLocaleString("en-IN")}</b>` +
         (ctx.mode ? `   ·   Mode: ${esc(ctx.mode)}` : "") +
         (ctx.reference ? `   ·   Ref: <code>${esc(ctx.reference)}</code>` : "") +
         `\n` +
@@ -100,10 +100,10 @@ export async function sendPaymentPartial(chatId: string, ctx: PaymentContext): P
         `Unit <b>${esc(ctx.unitNumber || "")}</b>` +
         (ctx.tenantName ? `  (${esc(ctx.tenantName)})` : "") +
         `\n` +
-        `Received <b>₹${ctx.amount.toLocaleString()}</b>` +
+        `Received <b>₹${ctx.amount.toLocaleString("en-IN")}</b>` +
         (ctx.mode ? `   ·   Mode: ${esc(ctx.mode)}` : "") +
         `\n` +
-        `Remaining <b>₹${(ctx.remaining || 0).toLocaleString()}</b> on invoice ${esc(ctx.billingPeriod || "")}.`;
+        `Remaining <b>₹${(ctx.remaining || 0).toLocaleString("en-IN")}</b> on invoice ${esc(ctx.billingPeriod || "")}.`;
 
     return sendTelegramMessage({
         chatId,

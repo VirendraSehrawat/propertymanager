@@ -352,9 +352,9 @@ export function AdminInvoicesTab({
                                         )}
                                     </td>
                                     <td className="px-4 py-3">{inv.billingPeriod}</td>
-                                    <td className="px-4 py-3 text-right">₹{Number(inv.baseRent || 0).toLocaleString()}</td>
-                                    <td className="px-4 py-3 text-right">₹{Number(inv.electricityCharge || 0).toLocaleString()}</td>
-                                    <td className="px-4 py-3 text-right font-bold text-gray-900">₹{Number(inv.totalAmount || 0).toLocaleString()}</td>
+                                    <td className="px-4 py-3 text-right">₹{Number(inv.baseRent || 0).toLocaleString("en-IN")}</td>
+                                    <td className="px-4 py-3 text-right">₹{Number(inv.electricityCharge || 0).toLocaleString("en-IN")}</td>
+                                    <td className="px-4 py-3 text-right font-bold text-gray-900">₹{Number(inv.totalAmount || 0).toLocaleString("en-IN")}</td>
                                     <td className="px-4 py-3 text-center">
                                         {subTab === "pending" ? (
                                             <div className="flex items-center justify-center gap-2">

@@ -22,14 +22,14 @@ export function SecurityDepositedSection({ entries, scopeLabel }: Props) {
         <details open className="bg-amber-50 border border-amber-200 rounded-xl overflow-hidden">
             <summary className="px-3 py-2 cursor-pointer flex items-center justify-between gap-2 min-h-11">
                 <span className="text-sm font-bold text-amber-900">🔐 Security deposited · {scopeLabel}</span>
-                <span className="text-sm font-bold text-amber-900">₹{s.collected.toLocaleString()}</span>
+                <span className="text-sm font-bold text-amber-900">₹{s.collected.toLocaleString("en-IN")}</span>
             </summary>
             <div className="px-3 pb-3 space-y-2">
                 <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-gray-700">
-                    <span>💵 Cash <b>₹{s.byMode.cash.toLocaleString()}</b></span>
-                    <span>📱 UPI / Bank <b>₹{s.byMode.digital.toLocaleString()}</b></span>
-                    {s.byMode.unspecified > 0 && <span>❔ Mode not recorded <b>₹{s.byMode.unspecified.toLocaleString()}</b></span>}
-                    {s.refunded > 0 && <span>↩️ Refunded <b className="text-red-700">₹{s.refunded.toLocaleString()}</b> · Net <b>₹{s.net.toLocaleString()}</b></span>}
+                    <span>💵 Cash <b>₹{s.byMode.cash.toLocaleString("en-IN")}</b></span>
+                    <span>📱 UPI / Bank <b>₹{s.byMode.digital.toLocaleString("en-IN")}</b></span>
+                    {s.byMode.unspecified > 0 && <span>❔ Mode not recorded <b>₹{s.byMode.unspecified.toLocaleString("en-IN")}</b></span>}
+                    {s.refunded > 0 && <span>↩️ Refunded <b className="text-red-700">₹{s.refunded.toLocaleString("en-IN")}</b> · Net <b>₹{s.net.toLocaleString("en-IN")}</b></span>}
                 </div>
                 <ul className="divide-y divide-amber-100 bg-white rounded-lg border border-amber-100">
                     {s.deposits.map((d, i) => (
@@ -41,7 +41,7 @@ export function SecurityDepositedSection({ entries, scopeLabel }: Props) {
                                     {d.date}{d.paymentMode ? ` · ${d.paymentMode.toUpperCase()}` : ""}{d.paymentReference ? ` · ${d.paymentReference}` : ""}
                                 </span>
                             </span>
-                            <span className="font-bold text-green-700 shrink-0">+₹{Number(d.amount).toLocaleString()}</span>
+                            <span className="font-bold text-green-700 shrink-0">+₹{Number(d.amount).toLocaleString("en-IN")}</span>
                         </li>
                     ))}
                 </ul>

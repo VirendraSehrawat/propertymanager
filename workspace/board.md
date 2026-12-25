@@ -1,0 +1,126 @@
+# Product board
+
+Owner: product owner. Last scan: 2026-12-25 (code at `ee11aee`).
+Sources: code scan, `docs/ENGINEERING_BACKLOG.md` (IDs kept), `docs/USAGE_TRACKING.md`, department backlogs in `workspace/*/backlog.md`.
+New items found in this scan use the `PB-` prefix.
+
+Columns: **Backlog → Ready → In progress → Review → Done**. Priority: P0 (release blocker) · P1 · P2 · P3. Size: S (<½ day) · M (1–2 days) · L (3–5 days).
+
+---
+
+## Ready (P0: do these first)
+
+| ID | Activity | Why (evidence from scan) | Acceptance criteria | Owner | Size |
+|---|---|---|---|---|---|
+| C1 | Remove test-account bypasses from Firestore rules | `firestore.rules` lines 117, 124, 205–206 still grant admin/employee to `admin@test.com` / `employee@test.com` | No `test.com` in rules; rules tests updated and green on the emulator | feature-dev | S |
+| PB-01 | Add auth to the 3 unprotected API routes | `notifications/invoice-created`, `notifications/payment-recorded` and `telegram/link-code` never call `verifyAuthToken`. Anyone can send Telegram messages about any invoice | Each route returns 401 without a valid ID token and 403 for the wrong role; tests for both paths | feature-dev | M |
+| PB-02 | Lock down `telegram/link-code` | Takes any `email` from the body and creates a stub `users` doc when none exists. An outsider can create user docs or get a link code for someone else's email | Email comes from the verified token, not the body; no stub user creation without staff role; test added | feature-dev | S |
+| B1 | Finish rules tests | Self-settle guard and role escalation not yet covered in `__tests__/rules.test.ts` | Tenant cannot set `status:"paid"`, overpay, edit financial fields or change own `role` | qa-tester | M |
+
+## Backlog: P1
+
+| ID | Activity | Why (evidence) | Acceptance criteria | Owner | Size |
+|---|---|---|---|---|---|
+| PB-03 | Move notification routes to the Admin SDK | `invoice-created` / `payment-recorded` read Firestore with the client SDK (`lib/firebase`) on the server, which only works if rules allow unauthenticated reads | Routes use `getAdminApp()`; no client SDK import under `app/api/` | feature-dev | S |
+| C4 | Validate request bodies (zod) on every API route | Bodies are hand-cast (`as { invoiceId?: string }`) | Invalid bodies return 400 with a clear error; tests | feature-dev | M |
+| H5 | Commit `firestore.indexes.json` | File does not exist; composite queries can fail in a new project | File committed; `firebase.json` points to it | feature-dev | S |
+| B6 | Run lint in CI | `.github/workflows/test.yml` runs typecheck + `test:unit` only | CI fails on lint errors | feature-dev | S |
+| E6 | Block duplicate invoices per unit per month | Domain rule "one invoice per unit per month" is not enforced at write time | Second create for the same unit and month is rejected or reused; test added | feature-dev | M |
+| E2 / B2 | Split a lump-sum payment across all pending invoices | Only the oldest invoice auto-settles; managers fix the rest by hand (`MANAGER_ACTIONS.md` §6) | Oldest first, exact paise, idempotent; integration test | feature-dev | M |
+| E1 | Printable / shareable payment receipt | No receipt or PDF code exists; listed as roadmap in `MANAGER_ACTIONS.md` | Staff can open, print and share a receipt for any payment | feature-dev | M |
+| PB-04 | Send receipt to tenant on Telegram after payment | Usage doc candidate #9; Telegram client already exists | Tenant gets amount, period, mode and balance; send failure never blocks the payment | feature-dev | S |
+| D1 | Overdue reminders: finish and verify | Cron is set in `vercel.json` (daily 03:30 UTC) and the route checks `CRON_SECRET`. Still need: `CRON_SECRET` set in Vercel, reminder schedule agreed, dry-run mode | Dry-run lists who would get a message; human approves before live sends | feature-dev + ops | S |
+| F4 | Error monitoring (Sentry) | No monitoring dependency in `package.json` | Client and API errors reported with no tenant PII | feature-dev | M |
+| PB-05 | Usage-tracking retention clean-up | `usageEvents` never expire; admin tab caps at 5000 events (`USAGE_TRACKING.md` "Not built yet") | Script (dry-run first) deletes events older than 180 days, or daily roll-up docs | feature-dev | S |
+| PB-06 | Deploy new Firestore rules for `usageEvents` | Usage writes are rejected silently until rules are published | Rules deployed after human approval; events visible in the 📈 Usage tab | human (admin) | S |
+
+## Backlog: P2
+
+| ID | Activity | Why (evidence) | Owner | Size |
+|---|---|---|---|---|
+| PB-07 | Employee "My day" summary | Usage doc candidate #1: collections by mode, entries logged, follow-ups pending | feature-dev | M |
+| PB-08 | Due-today / follow-up queue with one-tap call or WhatsApp | Candidate #2; `lib/followUp.ts` and `TodayCard` already exist | feature-dev | M |
+| PB-09 | Missing-entry warnings | Candidate #5: payment without mode, security noted but not collected, meter not entered | feature-dev | M |
+| PB-10 | Unit quick view | Candidate #3: tenant, rent, security, dues, last payment, meter in one card | feature-dev | M |
+| D6 | Lease-renewal reminders | `leaseEnd` is used for stale-lease checks only; nothing reminds before expiry | feature-dev | M |
+| A2 | Shrink `app/employee/page.tsx` | Now 1,434 lines (target ~250, tab router only) | feature-dev | L |
+| PB-11 | Split `CollectionsTab.tsx` | 999 lines; the most-edited money screen | feature-dev | M |
+| A4 | Turn on `noUncheckedIndexedAccess` | About 67 errors scoped | feature-dev | M |
+| A5 | Finish moving collection names to `COL` | `lib/collections.ts` exists; older files still use string literals | feature-dev | M |
+| G1 | Service worker for offline reloads | Firestore cache and queued saves done; `public/` has no service worker | feature-dev | L |
+| F3 | Audit-log viewer for soft deletes | `deletedBy` / `deletedAt` stored but not shown anywhere | feature-dev | M |
+| F1 | Dashboard charts (income vs expense, occupancy, collection rate) | `lib/monthlyReport.ts` already computes the numbers | feature-dev | L |
+| B3 | Tests for every API route (auth and error paths) | Only `payment-reminders` has a route test | qa-tester | M |
+| H3 | Dependabot / `npm audit` in CI | No dependency scanning | feature-dev | S |
+| OPS | Monthly ledger consistency audit | `scripts/auditLedgerConsistency.ts`; prior drift in `audit-ledger-drift.json` | reporter / ops | S |
+| OPS | Backup restore test | `docs/BACKUP_AND_RESTORE.md`, F5 | human + ops | M |
+| MKT | Listing template for vacant units | Needs vacant-unit facts from the human first | listing-writer | S |
+
+## Backlog: P3
+
+PB-12 Hindi/English toggle (G3) · G2 global search · C6 read-only accountant role · F6 CSV import · E4 online payment gateway (research first) · maintenance ticket SLA and escalation.
+
+## In progress
+
+_Nothing yet._ Move a row here with the branch name and start date.
+
+## Review
+
+_Nothing yet._
+
+## Done (recent, from git log)
+
+| Commit | Activity |
+|---|---|
+| `ee11aee` | Staff usage tracking and admin 📈 Usage tab |
+| `daffecf` | Security deposit summary and filter in Daily Ledger |
+| `dd3068a` | Security settlement on move-out |
+| `2211973` | Security and parking collection on tenant profile |
+| `924e056` | Unit name sorting |
+| `ee35183` / `745be6f` | Reporter agent; auditor skill |
+| `15a57ee` | Carry-forward counted once |
+| `022514d` / `21e6f3a` | Custom invoices with prorated rent; vacate invoice |
+
+---
+
+# Workflow: how a task moves to Done
+
+Each step names who does it and what must be true before the next step.
+
+### 1. Intake → Backlog (product owner)
+1. Write the item as a row: ID, activity, why (evidence: file and line, doc, or user report), owner, size.
+2. Bugs: add steps to reproduce and expected vs actual result. Never paste real tenant names, phones or ID numbers.
+3. Set priority. P0 = security hole, money is wrong, or data loss.
+
+### 2. Backlog → Ready (product owner + chief-of-staff)
+A task is Ready when all of these are true:
+- [ ] Acceptance criteria are written and testable.
+- [ ] Related docs are linked (`docs/BUSINESS_RULES.md` for billing, meters or carry-forward; `docs/DATA_MODEL.md` for new fields).
+- [ ] Money changes say how idempotency and atomic writes are kept (`lib/idempotency.ts`, `docs/ATOMIC_TRANSACTIONS_PLAN.md`).
+- [ ] Any need for human approval is marked: rules deploy, production script, tenant messages.
+- [ ] `chief-of-staff` wrote a brief in `workspace/<dept>/briefs/YYYY-MM-DD-<slug>.md`.
+
+### 3. Ready → In progress (feature-dev)
+1. Branch from `main`: `feat/<id>-<slug>` or `fix/<id>-<slug>`. Move the row to **In progress**.
+2. Read the Next.js 16 docs in `node_modules/next/dist/docs/` before touching routes or pages.
+3. Write or extend the test first for logic in `lib/`.
+4. Keep changes small: `COL` constants, `lib/money.ts` helpers, no `any`, soft-delete with `deletedBy` / `deletedAt`.
+5. Scripts that write data get a dry-run mode, and the dry run happens first.
+
+### 4. In progress → Review (feature-dev → qa-tester)
+- [ ] `npm run typecheck`, `npm run lint` and `npm run test:unit` pass.
+- [ ] `npm test` on the emulator for rules or Firestore changes.
+- [ ] qa-tester checks edge cases (partial pay, overpay, carry-forward, month boundaries, offline retry, duplicate submit) and writes `workspace/development/qa/<id>.md`.
+- [ ] PR open with commits like `feat: ...` / `fix: ...`, linked to the board ID.
+
+### 5. Review → Done (human)
+1. Code review approved and CI green.
+2. Human approves anything outside the app: rules deploy, env vars (for example `CRON_SECRET`), production scripts, tenant messages.
+3. Merge to `main`. Vercel deploys.
+4. Check it in the live app with the role that uses it (admin, employee or tenant).
+5. Move the row to **Done** with the commit hash. Log any product decision in `workspace/DECISIONS.md`. Update the docs the change touched.
+
+### 6. After release (product owner, monthly)
+- Check the 📈 Usage tab: are staff using the new feature?
+- Run the ledger consistency audit and the monthly report.
+- Re-scan the code, update this board and re-prioritise.

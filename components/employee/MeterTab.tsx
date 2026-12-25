@@ -273,7 +273,7 @@ export function MeterTab({ occupiedUnits, allInvoices, electricityRate, building
             if (existing) {
                 const paid = Number(existing.amountPaid) || 0;
                 const outcome = dryRun.decision.kind === "override" && paid > 0
-                    ? `\n\n₹${paid.toLocaleString()} already paid stays on the invoice → ${dryRun.decision.status === "paid" ? "PAID" : "PARTIAL"} against the new total ₹${dryRun.totalAmount.toLocaleString()}.`
+                    ? `\n\n₹${paid.toLocaleString("en-IN")} already paid stays on the invoice → ${dryRun.decision.status === "paid" ? "PAID" : "PARTIAL"} against the new total ₹${dryRun.totalAmount.toLocaleString("en-IN")}.`
                     : "";
                 if (!(await confirmAction({
                     title: `⚠️ Invoice already exists for ${unit.unitNumber} — ${existing.billingPeriod}`,
@@ -307,7 +307,7 @@ export function MeterTab({ occupiedUnits, allInvoices, electricityRate, building
             const nextUnit = advanceFrom(unit.id, { saved, drafts });
             trackAction("meter_invoice_created");
             showToast(
-                `✅ ${unit.unitNumber}: ₹${result.totalAmount.toLocaleString()} invoice (${result.unitsConsumed} units)` +
+                `✅ ${unit.unitNumber}: ₹${result.totalAmount.toLocaleString("en-IN")} invoice (${result.unitsConsumed} units)` +
                 (nextUnit ? ` · Next: ${nextUnit.unitNumber}` : " · Round complete 🎉"),
             );
         } catch (error) {
@@ -561,7 +561,7 @@ export function MeterTab({ occupiedUnits, allInvoices, electricityRate, building
                                 <input id="currentReading" ref={readingInputRef} type="number" inputMode="numeric" required min="0" value={currentReading} onChange={(e) => { setCurrentReading(e.target.value); setSpikeChecked(false); setFormError(""); }} className={`w-full px-3 py-2.5 border rounded-lg ${check?.belowPrevious ? "border-red-400 bg-red-50" : "border-gray-300"}`} placeholder="e.g. 1250" />
                                 {preview && !check?.belowPrevious && (
                                     <p className="text-xs text-gray-600 mt-1 font-mono">
-                                        = {preview.unitsConsumed} units × ₹{preview.electricityRate} = <strong>₹{preview.electricityCharge.toLocaleString()}</strong>
+                                        = {preview.unitsConsumed} units × ₹{preview.electricityRate} = <strong>₹{preview.electricityCharge.toLocaleString("en-IN")}</strong>
                                     </p>
                                 )}
                             </div>
@@ -648,32 +648,32 @@ export function MeterTab({ occupiedUnits, allInvoices, electricityRate, building
                             )}
                             <div className="flex justify-between"><span className="text-gray-600">Units Consumed:</span><span className="font-mono font-bold">{preview.unitsConsumed}</span></div>
                             <div className="border-t border-gray-200 pt-2 mt-2 space-y-1">
-                                <div className="flex justify-between"><span className="text-gray-600">🏠 Base Rent:</span><span className="font-mono">₹{Number(selectedUnit.baseRent || 0).toLocaleString()}</span></div>
-                                <div className="flex justify-between"><span className="text-gray-600">⚡ Electricity (×₹{preview.electricityRate}):</span><span className="font-mono">₹{preview.electricityCharge.toLocaleString()}</span></div>
+                                <div className="flex justify-between"><span className="text-gray-600">🏠 Base Rent:</span><span className="font-mono">₹{Number(selectedUnit.baseRent || 0).toLocaleString("en-IN")}</span></div>
+                                <div className="flex justify-between"><span className="text-gray-600">⚡ Electricity (×₹{preview.electricityRate}):</span><span className="font-mono">₹{preview.electricityCharge.toLocaleString("en-IN")}</span></div>
                                 {preview.carryForward !== 0 ? (
                                     <div className={`flex justify-between ${preview.carryForward > 0 ? "text-amber-800" : "text-emerald-700"}`}>
                                         <span className="font-medium">{preview.carryForward > 0 ? "⚠️ Previous Balance Due:" : "✓ Advance / Credit:"}</span>
-                                        <span className="font-mono font-bold">{preview.carryForward > 0 ? "+" : "−"}₹{Math.abs(preview.carryForward).toLocaleString()}</span>
+                                        <span className="font-mono font-bold">{preview.carryForward > 0 ? "+" : "−"}₹{Math.abs(preview.carryForward).toLocaleString("en-IN")}</span>
                                     </div>
                                 ) : (
                                     <div className="flex justify-between text-gray-400 text-xs"><span>Previous Balance:</span><span className="font-mono">—</span></div>
                                 )}
                             </div>
-                            <div className="flex justify-between border-t border-gray-300 pt-2 mt-2"><span className="font-bold text-gray-900">Total Invoice:</span><span className="font-bold text-lg text-green-700">₹{preview.totalAmount.toLocaleString()}</span></div>
+                            <div className="flex justify-between border-t border-gray-300 pt-2 mt-2"><span className="font-bold text-gray-900">Total Invoice:</span><span className="font-bold text-lg text-green-700">₹{preview.totalAmount.toLocaleString("en-IN")}</span></div>
                             {preview.carryForward > 0 && (
                                 <div className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded px-2 py-1 space-y-0.5">
-                                    <p className="font-medium">Includes ₹{preview.carryForward.toLocaleString()} carried forward from unpaid previous invoices:</p>
+                                    <p className="font-medium">Includes ₹{preview.carryForward.toLocaleString("en-IN")} carried forward from unpaid previous invoices:</p>
                                     {preview.carryForwardSources.map((s) => (
                                         <div key={s.invoiceId} className="flex justify-between">
                                             <span>• {s.billingPeriod}</span>
-                                            <span className="font-mono">+₹{s.amount.toLocaleString()}</span>
+                                            <span className="font-mono">+₹{s.amount.toLocaleString("en-IN")}</span>
                                         </div>
                                     ))}
                                 </div>
                             )}
                             {preview.decision.kind === "override" && preview.decision.amountPaid > 0 && (
                                 <div className="text-[11px] text-emerald-800 bg-emerald-50 border border-emerald-200 rounded px-2 py-1">
-                                    💰 ₹{preview.decision.amountPaid.toLocaleString()} already paid stays on this invoice → it will be <strong>{preview.decision.status === "paid" ? "PAID" : "PARTIAL"}</strong>.
+                                    💰 ₹{preview.decision.amountPaid.toLocaleString("en-IN")} already paid stays on this invoice → it will be <strong>{preview.decision.status === "paid" ? "PAID" : "PARTIAL"}</strong>.
                                 </div>
                             )}
                             {preview.decision.kind === "blocked" && (

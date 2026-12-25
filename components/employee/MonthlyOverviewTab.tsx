@@ -280,22 +280,22 @@ export function MonthlyOverviewTab({ allUnits, buildings, allInvoices, allExpens
                         })()}
                         {invoice && (
                             <div className="mt-1 text-[10px] text-gray-500 flex gap-2 flex-wrap">
-                                <span>Rent ₹{Number(invoice.baseRent || 0).toLocaleString()}</span>
-                                <span>Elec ₹{Number(invoice.electricityCharge || 0).toLocaleString()}</span>
-                                <span>Paid ₹{Number(invoice.amountPaid || 0).toLocaleString()}</span>
+                                <span>Rent ₹{Number(invoice.baseRent || 0).toLocaleString("en-IN")}</span>
+                                <span>Elec ₹{Number(invoice.electricityCharge || 0).toLocaleString("en-IN")}</span>
+                                <span>Paid ₹{Number(invoice.amountPaid || 0).toLocaleString("en-IN")}</span>
                             </div>
                         )}
                     </div>
                     <div className="text-right shrink-0">
                         {invoice ? (
                             <>
-                                <p className="text-sm font-bold text-gray-900">₹{Number(invoice.totalAmount || 0).toLocaleString()}</p>
+                                <p className="text-sm font-bold text-gray-900">₹{Number(invoice.totalAmount || 0).toLocaleString("en-IN")}</p>
                                 {group !== "paid" && (
-                                    <p className="text-[10px] font-bold text-red-600">DUE ₹{ownBalance(invoice).toLocaleString()}</p>
+                                    <p className="text-[10px] font-bold text-red-600">DUE ₹{ownBalance(invoice).toLocaleString("en-IN")}</p>
                                 )}
                             </>
                         ) : (
-                            <p className="text-[10px] text-gray-400">Base rent ₹{Number(unit.baseRent || 0).toLocaleString()}</p>
+                            <p className="text-[10px] text-gray-400">Base rent ₹{Number(unit.baseRent || 0).toLocaleString("en-IN")}</p>
                         )}
                     </div>
                 </div>
@@ -327,17 +327,17 @@ export function MonthlyOverviewTab({ allUnits, buildings, allInvoices, allExpens
                         <div className="bg-green-50 border border-green-200 rounded-xl p-3 text-center">
                             <p className="text-[10px] font-bold text-green-700 uppercase">Paid</p>
                             <p className="text-lg font-bold text-green-800">{grouped.paid.length}</p>
-                            <p className="text-[10px] text-green-600">₹{totals.paid.paid.toLocaleString()}</p>
+                            <p className="text-[10px] text-green-600">₹{totals.paid.paid.toLocaleString("en-IN")}</p>
                         </div>
                         <div className="bg-red-50 border border-red-200 rounded-xl p-3 text-center">
                             <p className="text-[10px] font-bold text-red-700 uppercase">Rent Due</p>
                             <p className="text-lg font-bold text-red-800">{grouped.rentPending.length}</p>
-                            <p className="text-[10px] text-red-600">₹{totals.rentPending.due.toLocaleString()}</p>
+                            <p className="text-[10px] text-red-600">₹{totals.rentPending.due.toLocaleString("en-IN")}</p>
                         </div>
                         <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-center">
                             <p className="text-[10px] font-bold text-amber-700 uppercase">Elec. Due</p>
                             <p className="text-lg font-bold text-amber-800">{grouped.electricityPending.length}</p>
-                            <p className="text-[10px] text-amber-600">₹{totals.electricityPending.due.toLocaleString()}</p>
+                            <p className="text-[10px] text-amber-600">₹{totals.electricityPending.due.toLocaleString("en-IN")}</p>
                         </div>
                         <div className="bg-gray-50 border border-gray-200 rounded-xl p-3 text-center">
                             <p className="text-[10px] font-bold text-gray-700 uppercase">No Invoice</p>
@@ -351,19 +351,19 @@ export function MonthlyOverviewTab({ allUnits, buildings, allInvoices, allExpens
                         <div className="mx-5 mt-4 border border-green-200 rounded-lg overflow-hidden" data-testid="security-summary">
                             <div className="bg-green-50 px-3 py-2 text-sm font-bold text-green-800">🔐 Security deposits — {monthLabel}</div>
                             <div className="grid grid-cols-3 text-center text-xs border-b border-green-100">
-                                <div className="p-2"><p className="text-gray-500">Deposited</p><p className="font-bold text-green-700">₹{security.collected.toLocaleString()}</p></div>
-                                <div className="p-2"><p className="text-gray-500">Returned at checkout</p><p className="font-bold text-red-700">₹{security.returned.toLocaleString()}</p></div>
-                                <div className="p-2"><p className="text-gray-500">Net</p><p className="font-bold text-gray-800">₹{(security.collected - security.returned).toLocaleString()}</p></div>
+                                <div className="p-2"><p className="text-gray-500">Deposited</p><p className="font-bold text-green-700">₹{security.collected.toLocaleString("en-IN")}</p></div>
+                                <div className="p-2"><p className="text-gray-500">Returned at checkout</p><p className="font-bold text-red-700">₹{security.returned.toLocaleString("en-IN")}</p></div>
+                                <div className="p-2"><p className="text-gray-500">Net</p><p className="font-bold text-gray-800">₹{(security.collected - security.returned).toLocaleString("en-IN")}</p></div>
                             </div>
                             {(security.refunded > 0 || security.adjusted > 0) && (
-                                <p className="px-3 py-1 text-[10px] text-gray-500">Returned = ₹{security.refunded.toLocaleString()} refunded + ₹{security.adjusted.toLocaleString()} adjusted in the final bill</p>
+                                <p className="px-3 py-1 text-[10px] text-gray-500">Returned = ₹{security.refunded.toLocaleString("en-IN")} refunded + ₹{security.adjusted.toLocaleString("en-IN")} adjusted in the final bill</p>
                             )}
                             <div className="divide-y divide-gray-100">
                                 {security.movements.map((m, i) => (
                                     <div key={`${m.date}-${m.unitNumber}-${m.kind}-${i}`} className="px-3 py-1.5 flex justify-between text-xs">
                                         <span className="text-gray-700">{m.date.slice(8)}/{m.date.slice(5, 7)} · {m.unitNumber}{m.tenantName ? ` · ${m.tenantName}` : ""}</span>
                                         <span className={m.kind === "collected" ? "text-green-700 font-bold" : "text-red-700 font-bold"}>
-                                            {m.kind === "collected" ? "Deposited +" : m.kind === "refunded" ? "Refunded −" : "Adjusted −"}₹{m.amount.toLocaleString()}
+                                            {m.kind === "collected" ? "Deposited +" : m.kind === "refunded" ? "Refunded −" : "Adjusted −"}₹{m.amount.toLocaleString("en-IN")}
                                         </span>
                                     </div>
                                 ))}
@@ -377,7 +377,7 @@ export function MonthlyOverviewTab({ allUnits, buildings, allInvoices, allExpens
                             <summary className="text-xs font-bold text-indigo-800 uppercase cursor-pointer flex justify-between items-center">
                                 <span>📊 Expenses by Category — {monthLabel}</span>
                                 <span className="text-[10px] font-normal text-indigo-600">
-                                    {expenseBreakdown.rows.length} categor{expenseBreakdown.rows.length === 1 ? "y" : "ies"} · ₹{expenseBreakdown.total.toLocaleString()}
+                                    {expenseBreakdown.rows.length} categor{expenseBreakdown.rows.length === 1 ? "y" : "ies"} · ₹{expenseBreakdown.total.toLocaleString("en-IN")}
                                 </span>
                             </summary>
                             <div className="mt-2 space-y-1.5">
@@ -387,7 +387,7 @@ export function MonthlyOverviewTab({ allUnits, buildings, allInvoices, allExpens
                                         <div key={category} className="bg-white border border-indigo-100 rounded-lg px-2.5 py-1.5">
                                             <div className="flex justify-between items-center text-xs">
                                                 <span className="font-bold text-gray-800">{categoryEmoji(category)} {category}</span>
-                                                <span className="font-bold text-indigo-700">₹{total.toLocaleString()} <span className="text-[9px] text-gray-400 font-normal">· {count}</span></span>
+                                                <span className="font-bold text-indigo-700">₹{total.toLocaleString("en-IN")} <span className="text-[9px] text-gray-400 font-normal">· {count}</span></span>
                                             </div>
                                             <div className="h-1 bg-indigo-100 rounded-full overflow-hidden mt-1">
                                                 <div className="h-full bg-indigo-500" style={{ width: `${pct}%` }} />

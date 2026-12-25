@@ -330,7 +330,7 @@ export function buildCollectionPaymentPlan(input: CollectionPaymentPlanInput): P
             direction: "inflow",
             category,
             amount: received,
-            description: `${inv.unitNumber || "Unit"} · ${periods.join(", ") || "Advance"}${periods.length && advance > 0 ? ` + ₹${advance.toLocaleString()} advance` : ""}`,
+            description: `${inv.unitNumber || "Unit"} · ${periods.join(", ") || "Advance"}${periods.length && advance > 0 ? ` + ₹${advance.toLocaleString("en-IN")} advance` : ""}`,
             unitId: inv.unitId || "",
             unitNumber: inv.unitNumber || "",
             tenantEmail: inv.tenantEmail || "",

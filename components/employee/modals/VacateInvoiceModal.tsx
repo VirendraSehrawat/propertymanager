@@ -142,7 +142,7 @@ function VacateForm({ vacated, invoices, settledBy, onClose }: Props & { vacated
                     ...(sec ? { securitySettlement: sec.record } : {}),
                 });
                 if (sec?.ledgerRow) batch.set(doc(collection(db, COL.ledger)), { ...sec.ledgerRow, invoiceId });
-                message = `Invoice updated: ₹${patch.totalAmount.toLocaleString()} for ${vacated.unitNumber}${patch.status === "paid" ? " (already fully paid)" : ""}.`;
+                message = `Invoice updated: ₹${patch.totalAmount.toLocaleString("en-IN")} for ${vacated.unitNumber}${patch.status === "paid" ? " (already fully paid)" : ""}.`;
             } else if (!target) {
                 const inv = buildVacateInvoice({ unitId: vacated.id, unitNumber: vacated.unitNumber, tenantEmail: vacated.tenantEmail, amounts, finalBill: record });
                 batch.set(doc(db, COL.invoices, inv.invoiceId), {
@@ -152,7 +152,7 @@ function VacateForm({ vacated, invoices, settledBy, onClose }: Props & { vacated
                 });
                 if (sec?.ledgerRow) batch.set(doc(collection(db, COL.ledger)), { ...sec.ledgerRow, invoiceId: inv.invoiceId });
                 createdId = inv.invoiceId;
-                message = `Final invoice ₹${(amounts.rent + amounts.electricity).toLocaleString()} created for ${vacated.unitNumber}.`;
+                message = `Final invoice ₹${(amounts.rent + amounts.electricity).toLocaleString("en-IN")} created for ${vacated.unitNumber}.`;
             } else {
                 return;
             }
@@ -187,15 +187,15 @@ function VacateForm({ vacated, invoices, settledBy, onClose }: Props & { vacated
             </div>
 
             <div className="bg-indigo-50 border border-indigo-200 rounded-lg p-3 text-xs text-indigo-900 space-y-1" data-testid="final-bill-summary">
-                <p>🏠 Rent: {plan.rentDays > 0 ? `${plan.rentDays} day${plan.rentDays === 1 ? "" : "s"} = ₹${plan.rentDue.toLocaleString()}` : "no days to charge"}</p>
-                <p>⚡ Electricity: {readingValue === null ? "enter the final reading" : plan.readingError ? "—" : `${plan.units} units × ₹${plan.electricityRate} = ₹${plan.electricity.toLocaleString()}`}</p>
+                <p>🏠 Rent: {plan.rentDays > 0 ? `${plan.rentDays} day${plan.rentDays === 1 ? "" : "s"} = ₹${plan.rentDue.toLocaleString("en-IN")}` : "no days to charge"}</p>
+                <p>⚡ Electricity: {readingValue === null ? "enter the final reading" : plan.readingError ? "—" : `${plan.units} units × ₹${plan.electricityRate} = ₹${plan.electricity.toLocaleString("en-IN")}`}</p>
                 <p className="text-indigo-700">{plan.note}</p>
             </div>
 
             <div>
                 <label htmlFor="vacate-target" className="block text-sm font-medium text-gray-700 mb-1">Invoice</label>
                 <select id="vacate-target" value={targetId} onChange={e => { setTargetId(e.target.value); recalc({ target: e.target.value }); }} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
-                    {open.map(i => <option key={i.id} value={i.id}>Update: {i.billingPeriod} (₹{i.totalAmount.toLocaleString()}{i.amountPaid ? `, ₹${i.amountPaid.toLocaleString()} paid` : ""})</option>)}
+                    {open.map(i => <option key={i.id} value={i.id}>Update: {i.billingPeriod} (₹{i.totalAmount.toLocaleString("en-IN")}{i.amountPaid ? `, ₹${i.amountPaid.toLocaleString("en-IN")} paid` : ""})</option>)}
                     <option value="new">Create new final invoice</option>
                 </select>
             </div>
@@ -210,8 +210,8 @@ function VacateForm({ vacated, invoices, settledBy, onClose }: Props & { vacated
             {available > 0 && (
                 <div className="border border-green-200 bg-green-50 rounded-lg p-3 space-y-2" data-testid="security-settlement">
                     <p className="text-xs font-bold text-green-900">
-                        💰 Security deposit: ₹{Number(vacated.securityDeposit || 0).toLocaleString()}
-                        {Number(vacated.securityDeduction) > 0 && ` − ₹${Number(vacated.securityDeduction).toLocaleString()} deduction`} = ₹{available.toLocaleString()} to settle
+                        💰 Security deposit: ₹{Number(vacated.securityDeposit || 0).toLocaleString("en-IN")}
+                        {Number(vacated.securityDeduction) > 0 && ` − ₹${Number(vacated.securityDeduction).toLocaleString("en-IN")} deduction`} = ₹{available.toLocaleString("en-IN")} to settle
                     </p>
                     <div className="grid grid-cols-2 gap-3">
                         <label className="text-xs text-gray-600">Adjust in this invoice (₹)
@@ -233,12 +233,12 @@ function VacateForm({ vacated, invoices, settledBy, onClose }: Props & { vacated
                             </select>
                         </label>
                     )}
-                    {settlement && settlement.errors.length === 0 && settlement.retained > 0 && <p className="text-[11px] text-amber-700">₹{settlement.retained.toLocaleString()} will not be adjusted or refunded.</p>}
+                    {settlement && settlement.errors.length === 0 && settlement.retained > 0 && <p className="text-[11px] text-amber-700">₹{settlement.retained.toLocaleString("en-IN")} will not be adjusted or refunded.</p>}
                 </div>
             )}
             {errors.length > 0 && <p className="text-xs text-red-600">{errors[0]}</p>}
             <div className="flex items-center justify-between gap-3">
-                <p className="font-bold text-gray-900">Total ₹{total.toLocaleString()}</p>
+                <p className="font-bold text-gray-900">Total ₹{total.toLocaleString("en-IN")}</p>
                 <div className="flex gap-2">
                     <button type="button" onClick={onClose} className="px-4 py-2 text-sm text-gray-600">Skip</button>
                     <button type="submit" disabled={isSaving || errors.length > 0} className="px-4 py-2 text-sm font-bold bg-indigo-600 text-white rounded-lg disabled:opacity-50">{isSaving ? "Saving…" : target ? "Update invoice" : "Create invoice"}</button>

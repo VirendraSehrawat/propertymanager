@@ -365,8 +365,8 @@ export function CollectionsTab({ allInvoices, occupiedUnits, electricityRate, op
                 });
             });
             const credit = plan.ledgerRows.find(r => r.type === "credit");
-            if (credit) toast.info(savedMessage(outcome, `🪙 ₹${credit.amountPaid.toLocaleString()} recorded as an advance for ${inv.unitNumber}.`));
-            else toast.success(savedMessage(outcome, `Payment of ₹${received.toLocaleString()} recorded for ${inv.unitNumber}.`));
+            if (credit) toast.info(savedMessage(outcome, `🪙 ₹${credit.amountPaid.toLocaleString("en-IN")} recorded as an advance for ${inv.unitNumber}.`));
+            else toast.success(savedMessage(outcome, `Payment of ₹${received.toLocaleString("en-IN")} recorded for ${inv.unitNumber}.`));
             trackAction("payment_recorded");
             setSettleInvoice(null);
         } catch (error) {
@@ -491,7 +491,7 @@ export function CollectionsTab({ allInvoices, occupiedUnits, electricityRate, op
             pendingMasterPayment.current = pending;
             const { outcome } = await commitPaymentPlan(db, pending.plan, { idempotencyKey: pending.key });
             pendingMasterPayment.current = null;
-            toast.success(savedMessage(outcome, `Payment of ₹${payload.received.toLocaleString()} recorded for ${m.tenantName || "the corporate invoice"}.`));
+            toast.success(savedMessage(outcome, `Payment of ₹${payload.received.toLocaleString("en-IN")} recorded for ${m.tenantName || "the corporate invoice"}.`));
             trackAction("payment_recorded");
             setSettleMaster(null);
         } catch (e) {
@@ -526,11 +526,11 @@ export function CollectionsTab({ allInvoices, occupiedUnits, electricityRate, op
                 <div className="grid grid-cols-2 gap-3">
                     <div className="bg-red-50 border border-red-200 rounded-xl p-4">
                         <p className="text-xs font-bold text-red-600 uppercase">Pending Rent</p>
-                        <p className="text-xl font-bold text-red-800 mt-1">{"\u20B9"}{totalPendingRent.toLocaleString()}</p>
+                        <p className="text-xl font-bold text-red-800 mt-1">{"\u20B9"}{totalPendingRent.toLocaleString("en-IN")}</p>
                     </div>
                     <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-4">
                         <p className="text-xs font-bold text-yellow-600 uppercase">Pending Electricity</p>
-                        <p className="text-xl font-bold text-yellow-800 mt-1">{"\u20B9"}{totalPendingElec.toLocaleString()}</p>
+                        <p className="text-xl font-bold text-yellow-800 mt-1">{"\u20B9"}{totalPendingElec.toLocaleString("en-IN")}</p>
                     </div>
                 </div>
 
@@ -543,7 +543,7 @@ export function CollectionsTab({ allInvoices, occupiedUnits, electricityRate, op
                                 <p className="text-[10px] text-red-600">Past billing period, still unpaid</p>
                             </div>
                         </div>
-                        <p className="font-bold text-red-800">{"\u20B9"}{overdueAmount.toLocaleString()}</p>
+                        <p className="font-bold text-red-800">{"\u20B9"}{overdueAmount.toLocaleString("en-IN")}</p>
                     </button>
                 )}
 
@@ -571,8 +571,8 @@ export function CollectionsTab({ allInvoices, occupiedUnits, electricityRate, op
                                         </div>
                                         <div className="flex items-center gap-3 shrink-0">
                                             <div className="text-right">
-                                                <p className="text-sm font-bold text-gray-900">₹{remaining.toLocaleString()}</p>
-                                                <p className="text-[10px] text-gray-400">of ₹{Number(m.totalAmount || 0).toLocaleString()}</p>
+                                                <p className="text-sm font-bold text-gray-900">₹{remaining.toLocaleString("en-IN")}</p>
+                                                <p className="text-[10px] text-gray-400">of ₹{Number(m.totalAmount || 0).toLocaleString("en-IN")}</p>
                                             </div>
                                             <button onClick={() => setSettleMaster(m)} className="text-xs font-bold bg-indigo-600 text-white px-3 py-1.5 rounded-lg hover:bg-indigo-700">Settle</button>
                                         </div>
@@ -610,7 +610,7 @@ export function CollectionsTab({ allInvoices, occupiedUnits, electricityRate, op
                                                             {item.elecDue > 0 && <>⚡ Electricity </>}
                                                             <span className="text-gray-500">({item.billingPeriod})</span>
                                                         </span>
-                                                        <span className="font-bold">₹{item.totalDue.toLocaleString()}</span>
+                                                        <span className="font-bold">₹{item.totalDue.toLocaleString("en-IN")}</span>
                                                     </li>
                                                 ))}
                                             </ul>
@@ -700,14 +700,14 @@ export function CollectionsTab({ allInvoices, occupiedUnits, electricityRate, op
                                         </div>
                                         <div className="text-right flex flex-col items-end gap-2">
                                             <div>
-                                                <p className={`font-bold ${overdue ? "text-red-700" : isPartial ? "text-amber-700" : "text-gray-900"}`}>{"\u20B9"}{remaining.toLocaleString()}</p>
+                                                <p className={`font-bold ${overdue ? "text-red-700" : isPartial ? "text-amber-700" : "text-gray-900"}`}>{"\u20B9"}{remaining.toLocaleString("en-IN")}</p>
                                                 {isPartial ? (
-                                                    <p className="text-[10px] text-amber-700">Paid ₹{paidSoFar.toLocaleString()} of ₹{total.toLocaleString()}</p>
+                                                    <p className="text-[10px] text-amber-700">Paid ₹{paidSoFar.toLocaleString("en-IN")} of ₹{total.toLocaleString("en-IN")}</p>
                                                 ) : (
                                                     <p className="text-[10px] text-gray-400">Rent: {"\u20B9"}{inv.baseRent || 0} | Elec: {"\u20B9"}{inv.electricityCharge || 0}</p>
                                                 )}
                                                 {carriedOnBill > 0 && (
-                                                    <p className="text-[10px] text-orange-700">+ ₹{carriedOnBill.toLocaleString()} earlier months on this bill</p>
+                                                    <p className="text-[10px] text-orange-700">+ ₹{carriedOnBill.toLocaleString("en-IN")} earlier months on this bill</p>
                                                 )}
                                             </div>
                                             <div className="flex gap-1.5 flex-wrap justify-end">
@@ -738,7 +738,7 @@ export function CollectionsTab({ allInvoices, occupiedUnits, electricityRate, op
                         <div className="bg-gray-100 px-5 py-3 border-b border-gray-200 flex justify-between items-center gap-3">
                             <div className="min-w-0">
                                 <h3 className="text-sm font-bold text-gray-700">🚫 Written Off (uncollectible)</h3>
-                                <p className="text-[10px] text-gray-500 mt-0.5">₹{writtenOffTotal.toLocaleString()} removed from pending collections</p>
+                                <p className="text-[10px] text-gray-500 mt-0.5">₹{writtenOffTotal.toLocaleString("en-IN")} removed from pending collections</p>
                             </div>
                             <span className="text-xs font-bold bg-gray-200 text-gray-700 px-2 py-1 rounded-full shrink-0">{writtenOffInvoices.length}</span>
                         </div>
@@ -763,7 +763,7 @@ export function CollectionsTab({ allInvoices, occupiedUnits, electricityRate, op
                                             )}
                                         </div>
                                         <div className="text-right flex flex-col items-end gap-1.5 shrink-0">
-                                            <p className="text-sm font-bold text-gray-500 line-through">₹{remaining.toLocaleString()}</p>
+                                            <p className="text-sm font-bold text-gray-500 line-through">₹{remaining.toLocaleString("en-IN")}</p>
                                             <button onClick={() => handleReopenWriteOff(inv)} disabled={writingOff === inv.id} className="text-[10px] px-2 py-1 bg-white border border-gray-300 rounded text-gray-600 font-bold hover:bg-gray-50 transition disabled:opacity-60">
                                                 {writingOff === inv.id ? "..." : "↩ Reopen"}
                                             </button>
@@ -780,7 +780,7 @@ export function CollectionsTab({ allInvoices, occupiedUnits, electricityRate, op
                     <div className="bg-green-50 px-5 py-3 border-b border-green-200 flex justify-between items-center gap-2">
                         <div>
                             <h3 className="text-sm font-bold text-green-800">{"\u2713"} Settled Collections</h3>
-                            <p className="text-[10px] text-green-700 mt-0.5">{filteredSettled.length} shown · Total {"\u20B9"}{totalSettledAmount.toLocaleString()}</p>
+                            <p className="text-[10px] text-green-700 mt-0.5">{filteredSettled.length} shown · Total {"\u20B9"}{totalSettledAmount.toLocaleString("en-IN")}</p>
                         </div>
                         <input
                             type="text"
@@ -815,7 +815,7 @@ export function CollectionsTab({ allInvoices, occupiedUnits, electricityRate, op
                                     <div key={day}>
                                         <div className="sticky top-0 z-10 bg-green-100/90 backdrop-blur px-5 py-1.5 flex justify-between items-center border-b border-green-200">
                                             <span className="text-[11px] font-bold text-green-900">📅 {dayLabel}</span>
-                                            <span className="text-[11px] font-bold text-green-900">{rows.length} · {"\u20B9"}{dayTotal.toLocaleString()}{dayPartial > 0 && <span className="font-medium text-orange-700"> (full ₹{(dayTotal - dayPartial).toLocaleString()} + partial ₹{dayPartial.toLocaleString()})</span>}</span>
+                                            <span className="text-[11px] font-bold text-green-900">{rows.length} · {"\u20B9"}{dayTotal.toLocaleString("en-IN")}{dayPartial > 0 && <span className="font-medium text-orange-700"> (full ₹{(dayTotal - dayPartial).toLocaleString("en-IN")} + partial ₹{dayPartial.toLocaleString("en-IN")})</span>}</span>
                                         </div>
                                         {rows.map(inv => {
                             const isPartial = inv._isPartial;
@@ -863,8 +863,8 @@ export function CollectionsTab({ allInvoices, occupiedUnits, electricityRate, op
                                         <div className="text-right shrink-0 flex flex-col items-end gap-1.5">
                                             {isPartial ? (
                                                 <>
-                                                    <p className="font-bold text-orange-700">₹{paidNow.toLocaleString()}<span className="text-[10px] font-medium text-gray-500"> / ₹{total.toLocaleString()}</span></p>
-                                                    <p className="text-[10px] text-orange-700 font-bold">₹{remaining.toLocaleString()} still due</p>
+                                                    <p className="font-bold text-orange-700">₹{paidNow.toLocaleString("en-IN")}<span className="text-[10px] font-medium text-gray-500"> / ₹{total.toLocaleString("en-IN")}</span></p>
+                                                    <p className="text-[10px] text-orange-700 font-bold">₹{remaining.toLocaleString("en-IN")} still due</p>
                                                     {stillOpen && (
                                                         <button onClick={() => openSettleModal(inv)} disabled={isSettling === inv.id} className="text-[10px] px-2 py-1 bg-orange-600 hover:bg-orange-700 text-white rounded font-bold transition disabled:opacity-60">
                                                             {isSettling === inv.id ? "..." : "➕ Add Payment"}
@@ -873,7 +873,7 @@ export function CollectionsTab({ allInvoices, occupiedUnits, electricityRate, op
                                                 </>
                                             ) : (
                                                 <>
-                                                    <p className="font-bold text-green-700">₹{paidNow.toLocaleString()}{paidNow !== total && <span className="text-[10px] font-medium text-gray-500"> / ₹{total.toLocaleString()}</span>}</p>
+                                                    <p className="font-bold text-green-700">₹{paidNow.toLocaleString("en-IN")}{paidNow !== total && <span className="text-[10px] font-medium text-gray-500"> / ₹{total.toLocaleString("en-IN")}</span>}</p>
                                                     <p className="text-[10px] text-gray-400">Rent: ₹{inv.baseRent || 0} | Elec: ₹{inv.electricityCharge || 0}</p>
                                                 </>
                                             )}
@@ -916,7 +916,7 @@ export function CollectionsTab({ allInvoices, occupiedUnits, electricityRate, op
                                             {item.elecDue > 0 && <>⚡ <span>Electricity</span> </>}
                                             <span className="text-gray-500">({item.billingPeriod})</span>
                                         </span>
-                                        <span className="font-bold">₹{item.totalDue.toLocaleString()}</span>
+                                        <span className="font-bold">₹{item.totalDue.toLocaleString("en-IN")}</span>
                                     </div>
                                 ))
                             )}
@@ -951,8 +951,8 @@ export function CollectionsTab({ allInvoices, occupiedUnits, electricityRate, op
                                 </div>
                             </div>
                             <div className="bg-gray-50 border border-gray-200 rounded-lg p-3 text-xs text-gray-700 space-y-1">
-                                <p><strong>Electricity:</strong> {Number(editInvUnitsConsumed) || 0} {"\u00D7"} {"\u20B9"}{Number(editInvElecRate) || 0} = {"\u20B9"}{((Number(editInvUnitsConsumed) || 0) * (Number(editInvElecRate) || 0)).toLocaleString()}</p>
-                                <p><strong>Estimated Total:</strong> {"\u20B9"}{((Number(editInvBaseRent) || 0) + (Number(editInvUnitsConsumed) || 0) * (Number(editInvElecRate) || 0)).toLocaleString()} <span className="text-gray-400">(+ carry-forward)</span></p>
+                                <p><strong>Electricity:</strong> {Number(editInvUnitsConsumed) || 0} {"\u00D7"} {"\u20B9"}{Number(editInvElecRate) || 0} = {"\u20B9"}{((Number(editInvUnitsConsumed) || 0) * (Number(editInvElecRate) || 0)).toLocaleString("en-IN")}</p>
+                                <p><strong>Estimated Total:</strong> {"\u20B9"}{((Number(editInvBaseRent) || 0) + (Number(editInvUnitsConsumed) || 0) * (Number(editInvElecRate) || 0)).toLocaleString("en-IN")} <span className="text-gray-400">(+ carry-forward)</span></p>
                             </div>
                             <div className="flex gap-2 pt-2 sticky bottom-0 bg-white pb-1">
                                 <button type="button" onClick={() => setIsEditInvoiceOpen(false)} className="flex-1 py-2 border border-gray-300 rounded-md text-sm text-gray-600">Cancel</button>

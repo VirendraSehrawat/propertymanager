@@ -49,11 +49,11 @@ export function SecurityByUnit({ units, buildingId }: { units: UnitLike[]; build
                                 <span className="text-right shrink-0">
                                     {collected ? (
                                         <>
-                                            <b className="text-green-700">₹{amount.toLocaleString()}</b>
+                                            <b className="text-green-700">₹{amount.toLocaleString("en-IN")}</b>
                                             <span className="block text-[10px] text-gray-400">collected {new Date(u.securityCollectedAt!).toLocaleDateString("en-IN")}</span>
                                         </>
                                     ) : amount > 0 ? (
-                                        <span className="text-amber-700">₹{amount.toLocaleString()} noted, not collected</span>
+                                        <span className="text-amber-700">₹{amount.toLocaleString("en-IN")} noted, not collected</span>
                                     ) : (
                                         <span className="text-gray-400">Not collected</span>
                                     )}

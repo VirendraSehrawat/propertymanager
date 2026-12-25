@@ -45,7 +45,7 @@ export function AdminApplicationsTab({ applications }: AdminApplicationsTabProps
                                 </div>
 
                                 <div className="mt-4 space-y-1 text-xs text-gray-600 bg-gray-50 p-3 rounded-lg border border-gray-100">
-                                    <p><span className="font-semibold text-gray-500">Security Deposit:</span> ₹{Number(app.securityDeposit || 0).toLocaleString()}</p>
+                                    <p><span className="font-semibold text-gray-500">Security Deposit:</span> ₹{Number(app.securityDeposit || 0).toLocaleString("en-IN")}</p>
                                     <p><span className="font-semibold text-gray-500">Transaction ID:</span> {app.transactionId || "—"}</p>
                                     <p><span className="font-semibold text-gray-500">Applied At:</span> {new Date(app.createdAt).toLocaleDateString()}</p>
                                 </div>

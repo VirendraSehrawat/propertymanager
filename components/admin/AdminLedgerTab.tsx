@@ -246,7 +246,7 @@ export function AdminLedgerTab({ ledgerEntries, currentUserEmail, allInvoices = 
                         <button onClick={() => setAuditReport(null)} className="text-gray-400 hover:text-gray-600 font-bold shrink-0">✕</button>
                     </div>
                     <p className="text-xs text-gray-600">
-                        Scanned {auditReport.invoicesScanned.toLocaleString()} invoices and {auditReport.ledgerRowsScanned.toLocaleString()} ledger rows
+                        Scanned {auditReport.invoicesScanned.toLocaleString("en-IN")} invoices and {auditReport.ledgerRowsScanned.toLocaleString("en-IN")} ledger rows
                         {" "}(tolerance ±₹{auditReport.tolerance}).
                         {!auditReport.balanced && (
                             <> {auditReport.invoiceOverLedger} invoice-over-ledger, {auditReport.ledgerOverInvoice} ledger-over-invoice.</>
@@ -272,10 +272,10 @@ export function AdminLedgerTab({ ledgerEntries, currentUserEmail, allInvoices = 
                                             <td className="px-2 py-1.5 font-bold text-gray-900">{r.unitNumber}</td>
                                             <td className="px-2 py-1.5">{r.billingPeriod}</td>
                                             <td className="px-2 py-1.5">{r.status}</td>
-                                            <td className="px-2 py-1.5 text-right">₹{r.invoiceAmountPaid.toLocaleString()}</td>
-                                            <td className="px-2 py-1.5 text-right">₹{r.ledgerSum.toLocaleString()}</td>
+                                            <td className="px-2 py-1.5 text-right">₹{r.invoiceAmountPaid.toLocaleString("en-IN")}</td>
+                                            <td className="px-2 py-1.5 text-right">₹{r.ledgerSum.toLocaleString("en-IN")}</td>
                                             <td className={`px-2 py-1.5 text-right font-bold ${r.diff < 0 ? "text-rose-600" : "text-amber-700"}`}>
-                                                {r.diff > 0 ? "+" : ""}₹{r.diff.toLocaleString()}
+                                                {r.diff > 0 ? "+" : ""}₹{r.diff.toLocaleString("en-IN")}
                                             </td>
                                             <td className="px-2 py-1.5 text-right">{r.ledgerRowCount}</td>
                                         </tr>
@@ -313,12 +313,12 @@ export function AdminLedgerTab({ ledgerEntries, currentUserEmail, allInvoices = 
                                     <td className="px-4 py-3 font-bold text-gray-900">{e.unitNumber}</td>
                                     <td className="px-4 py-3">{e.tenantEmail}</td>
                                     <td className="px-4 py-3">{e.billingPeriod}</td>
-                                    <td className="px-4 py-3 text-right">₹{Number(e.invoiceAmount || 0).toLocaleString()}</td>
-                                    <td className="px-4 py-3 text-right font-bold text-emerald-600">₹{Number(e.amountPaid || 0).toLocaleString()}</td>
+                                    <td className="px-4 py-3 text-right">₹{Number(e.invoiceAmount || 0).toLocaleString("en-IN")}</td>
+                                    <td className="px-4 py-3 text-right font-bold text-emerald-600">₹{Number(e.amountPaid || 0).toLocaleString("en-IN")}</td>
                                     <td className={`px-4 py-3 text-right font-bold ${
                                         Number(e.balance || 0) < 0 ? "text-rose-600" : "text-emerald-600"
                                     }`}>
-                                        {Number(e.balance || 0) >= 0 ? "+" : ""}₹{Number(e.balance || 0).toLocaleString()}
+                                        {Number(e.balance || 0) >= 0 ? "+" : ""}₹{Number(e.balance || 0).toLocaleString("en-IN")}
                                     </td>
                                     <td className="px-4 py-3 text-[11px] text-gray-400 truncate max-w-[120px]">{e.transactionId || e.paymentMode || "—"}</td>
                                     <td className="px-4 py-3 text-center">
@@ -355,7 +355,7 @@ export function AdminLedgerTab({ ledgerEntries, currentUserEmail, allInvoices = 
                         <div className="space-y-3">
                             <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 text-xs text-amber-800">
                                 <p className="font-bold">Unit {editLedger.unitNumber} · {editLedger.billingPeriod}</p>
-                                <p className="mt-0.5">Invoiced Amount: ₹{Number(editLedger.invoiceAmount).toLocaleString()}</p>
+                                <p className="mt-0.5">Invoiced Amount: ₹{Number(editLedger.invoiceAmount).toLocaleString("en-IN")}</p>
                             </div>
                             <div>
                                 <label className="block text-xs font-bold text-gray-700 mb-1">Corrected Amount Paid (₹)</label>

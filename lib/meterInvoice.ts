@@ -171,7 +171,7 @@ export function meterOverrideDecision(existing: ExistingInvoice | null | undefin
     if (amountPaid > newTotal) {
         return {
             kind: "blocked",
-            reason: `₹${amountPaid.toLocaleString()} is already paid, more than the new total of ₹${newTotal.toLocaleString()}. Use ✏️ Edit in Collections to correct it.`,
+            reason: `₹${amountPaid.toLocaleString("en-IN")} is already paid, more than the new total of ₹${newTotal.toLocaleString("en-IN")}. Use ✏️ Edit in Collections to correct it.`,
         };
     }
     return { kind: "override", status: amountPaid >= newTotal ? "paid" : "pending", amountPaid };

@@ -110,7 +110,7 @@ export default function TenantDetailPage() {
                                 <div key={u.id} className="px-4 py-2 flex items-center justify-between">
                                     <div>
                                         <p className="font-bold text-gray-800 text-sm">{u.unitNumber}</p>
-                                        <p className="text-[10px] text-gray-500">{b?.name || "—"} · Rent ₹{Number(u.baseRent || 0).toLocaleString()}</p>
+                                        <p className="text-[10px] text-gray-500">{b?.name || "—"} · Rent ₹{Number(u.baseRent || 0).toLocaleString("en-IN")}</p>
                                     </div>
                                 </div>
                             );
@@ -138,7 +138,7 @@ export default function TenantDetailPage() {
                         {groupableThisMonth.map((inv) => (
                             <li key={inv.id} className="px-4 py-2 text-xs flex justify-between">
                                 <span className="text-gray-700">{inv.unitNumber}</span>
-                                <span className="text-gray-500">₹{Number(inv.totalAmount || 0).toLocaleString()}</span>
+                                <span className="text-gray-500">₹{Number(inv.totalAmount || 0).toLocaleString("en-IN")}</span>
                             </li>
                         ))}
                     </ul>
@@ -165,8 +165,8 @@ export default function TenantDetailPage() {
                                             <p className="text-[11px] text-gray-500 mt-0.5">{m.billingPeriod} · {m.childInvoiceIds.length} unit{m.childInvoiceIds.length !== 1 ? "s" : ""}</p>
                                         </div>
                                         <div className="text-right shrink-0">
-                                            <p className="text-sm font-bold text-gray-900">₹{Number(m.totalAmount || 0).toLocaleString()}</p>
-                                            <p className="text-[10px] text-amber-700">₹{remaining.toLocaleString()} due</p>
+                                            <p className="text-sm font-bold text-gray-900">₹{Number(m.totalAmount || 0).toLocaleString("en-IN")}</p>
+                                            <p className="text-[10px] text-amber-700">₹{remaining.toLocaleString("en-IN")} due</p>
                                         </div>
                                     </div>
                                     {canUngroup && (
@@ -326,16 +326,16 @@ function GroupConfirmModal({
                             {preview.master.lines.map((l) => (
                                 <div key={l.invoiceId} className="px-3 py-2 flex justify-between">
                                     <span>{l.unitNumber}</span>
-                                    <span className="text-gray-600">₹{l.baseRent.toLocaleString()} rent + ₹{l.electricityCharge.toLocaleString()} elec</span>
+                                    <span className="text-gray-600">₹{l.baseRent.toLocaleString("en-IN")} rent + ₹{l.electricityCharge.toLocaleString("en-IN")} elec</span>
                                 </div>
                             ))}
                         </div>
                         <div className="mt-3 flex justify-between text-sm">
                             <span className="text-gray-500">Total</span>
-                            <span className="font-bold">₹{preview.master.totalAmount.toLocaleString()}</span>
+                            <span className="font-bold">₹{preview.master.totalAmount.toLocaleString("en-IN")}</span>
                         </div>
                         {preview.master.amountPaid > 0 && (
-                            <p className="text-[11px] text-amber-700 mt-1">₹{preview.master.amountPaid.toLocaleString()} already paid on children — will carry into master.</p>
+                            <p className="text-[11px] text-amber-700 mt-1">₹{preview.master.amountPaid.toLocaleString("en-IN")} already paid on children — will carry into master.</p>
                         )}
                     </>
                 )}

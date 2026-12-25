@@ -139,9 +139,9 @@ export function UnitsTab({
                                                                 {unit.status === "occupied" && (
                                                                     <p className="text-xs text-amber-800 mt-0.5">
                                                                         🔐 Security: {unit.securityCollectedAt
-                                                                            ? `₹${Number(unit.securityDeposit || 0).toLocaleString()} deposited on ${new Date(unit.securityCollectedAt).toLocaleDateString("en-IN")}`
+                                                                            ? `₹${Number(unit.securityDeposit || 0).toLocaleString("en-IN")} deposited on ${new Date(unit.securityCollectedAt).toLocaleDateString("en-IN")}`
                                                                             : unit.securityDeposit
-                                                                                ? `₹${Number(unit.securityDeposit).toLocaleString()} noted${unit.securityDepositDate ? ` on ${new Date(unit.securityDepositDate).toLocaleDateString("en-IN")}` : ""}, not collected`
+                                                                                ? `₹${Number(unit.securityDeposit).toLocaleString("en-IN")} noted${unit.securityDepositDate ? ` on ${new Date(unit.securityDepositDate).toLocaleDateString("en-IN")}` : ""}, not collected`
                                                                                 : "not collected"}
                                                                     </p>
                                                                 )}

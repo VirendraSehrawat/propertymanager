@@ -200,7 +200,7 @@ export function ExpensesTab({ allExpenses, allAllocations, buildings, units, use
         if (exp.deleted) return;
         const closed = closedDayError(exp.date, dayCloses);
         if (closed) { toast.error(closed); return; }
-        const trimmed = await askReason({ title: `Delete expense of ₹${Number(exp.amount).toLocaleString()}?`, message: exp.description });
+        const trimmed = await askReason({ title: `Delete expense of ₹${Number(exp.amount).toLocaleString("en-IN")}?`, message: exp.description });
         if (!trimmed) return;
         try {
             // Expense and its Daily-ledger mirror are deleted together.
@@ -250,7 +250,7 @@ export function ExpensesTab({ allExpenses, allAllocations, buildings, units, use
 
     const handleDeleteAllocation = async (a: Allocation) => {
         if (!(await confirmAction({
-            title: `Delete allocation of ₹${Number(a.amount).toLocaleString()}?`,
+            title: `Delete allocation of ₹${Number(a.amount).toLocaleString("en-IN")}?`,
             message: `${a.note || "No note"}\n\nThis will reduce the total allocated fund.`,
             confirmLabel: "Delete",
             destructive: true,
@@ -267,7 +267,7 @@ export function ExpensesTab({ allExpenses, allAllocations, buildings, units, use
             if (!opts.undo) {
                 const settledNow = !exp.settled;
                 toast.success(
-                    settledNow ? `Settled ₹${Number(exp.amount).toLocaleString()} — deducted from the fund.` : "Marked as not settled.",
+                    settledNow ? `Settled ₹${Number(exp.amount).toLocaleString("en-IN")} — deducted from the fund.` : "Marked as not settled.",
                     { action: { label: "Undo", onClick: () => handleToggleExpenseSettled({ ...exp, settled: settledNow }, { undo: true }) } },
                 );
             }
@@ -300,22 +300,22 @@ export function ExpensesTab({ allExpenses, allAllocations, buildings, units, use
                                 <div className="grid grid-cols-3 gap-2 text-center">
                                     <div>
                                         <p className="text-[10px] font-bold text-gray-500 uppercase">Allocated</p>
-                                        <p className="text-base font-bold text-emerald-700">₹{totalAllocated.toLocaleString()}</p>
+                                        <p className="text-base font-bold text-emerald-700">₹{totalAllocated.toLocaleString("en-IN")}</p>
                                     </div>
                                     <div>
                                         <p className="text-[10px] font-bold text-gray-500 uppercase">Settled</p>
-                                        <p className="text-base font-bold text-red-600">−₹{settledTotal.toLocaleString()}</p>
+                                        <p className="text-base font-bold text-red-600">−₹{settledTotal.toLocaleString("en-IN")}</p>
                                     </div>
                                     <div>
                                         <p className="text-[10px] font-bold text-gray-500 uppercase">Remaining</p>
-                                        <p className={`text-base font-bold ${isOverspent ? "text-red-700" : "text-emerald-800"}`}>₹{remaining.toLocaleString()}</p>
+                                        <p className={`text-base font-bold ${isOverspent ? "text-red-700" : "text-emerald-800"}`}>₹{remaining.toLocaleString("en-IN")}</p>
                                     </div>
                                 </div>
                                 {pendingTotal > 0 && (
-                                    <p className="text-[10px] text-amber-700 bg-amber-100 rounded px-2 py-1 mt-3 text-center">⏳ ₹{pendingTotal.toLocaleString()} in unsettled expenses pending</p>
+                                    <p className="text-[10px] text-amber-700 bg-amber-100 rounded px-2 py-1 mt-3 text-center">⏳ ₹{pendingTotal.toLocaleString("en-IN")} in unsettled expenses pending</p>
                                 )}
                                 {isOverspent && (
-                                    <p className="text-[10px] text-red-700 bg-red-100 rounded px-2 py-1 mt-2 text-center font-bold">⚠️ Allocated fund exceeded by ₹{overspentBy.toLocaleString()}</p>
+                                    <p className="text-[10px] text-red-700 bg-red-100 rounded px-2 py-1 mt-2 text-center font-bold">⚠️ Allocated fund exceeded by ₹{overspentBy.toLocaleString("en-IN")}</p>
                                 )}
                                 {allAllocations.length > 0 && (
                                     <details className="mt-3">
@@ -328,7 +328,7 @@ export function ExpensesTab({ allExpenses, allAllocations, buildings, units, use
                                                         <p className="text-[10px] text-gray-500">{a.buildingName || "General"} · {a.date || new Date(a.createdAt).toLocaleDateString()}</p>
                                                     </div>
                                                     <div className="flex items-center gap-1.5 shrink-0">
-                                                        <p className="text-sm font-bold text-emerald-700">+₹{Number(a.amount).toLocaleString()}</p>
+                                                        <p className="text-sm font-bold text-emerald-700">+₹{Number(a.amount).toLocaleString("en-IN")}</p>
                                                         <button type="button" onClick={() => openEditAllocation(a)} title="Edit" className="text-[10px] px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100">✏️</button>
                                                         <button type="button" onClick={() => handleDeleteAllocation(a)} title="Delete" className="text-[10px] px-1.5 py-0.5 rounded bg-red-50 text-red-700 border border-red-200 hover:bg-red-100">🗑</button>
                                                     </div>
@@ -371,12 +371,12 @@ export function ExpensesTab({ allExpenses, allAllocations, buildings, units, use
                                 <div className="grid grid-cols-2 gap-3">
                                     <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-center">
                                         <p className="text-[10px] font-bold text-amber-600 uppercase">{scopeLabel}</p>
-                                        <p className="text-xl font-bold text-amber-800">₹{scopeTotal.toLocaleString()}</p>
+                                        <p className="text-xl font-bold text-amber-800">₹{scopeTotal.toLocaleString("en-IN")}</p>
                                         <p className="text-[10px] text-amber-500">{scopeExpenses.length} entries</p>
                                     </div>
                                     <div className="bg-gray-50 border border-gray-200 rounded-xl p-3 text-center">
                                         <p className="text-[10px] font-bold text-gray-600 uppercase">All Time</p>
-                                        <p className="text-xl font-bold text-gray-800">₹{allTotal.toLocaleString()}</p>
+                                        <p className="text-xl font-bold text-gray-800">₹{allTotal.toLocaleString("en-IN")}</p>
                                         <p className="text-[10px] text-gray-500">{allExpenses.length} entries</p>
                                     </div>
                                 </div>
@@ -384,11 +384,11 @@ export function ExpensesTab({ allExpenses, allAllocations, buildings, units, use
                                     <div className="grid grid-cols-2 gap-2 text-[10px]">
                                         <div className="bg-green-50 border border-green-200 rounded-lg py-1.5 px-2 flex justify-between">
                                             <span className="font-bold text-green-700">✓ Settled</span>
-                                            <span className="font-bold text-green-800">₹{scopeSettled.toLocaleString()}</span>
+                                            <span className="font-bold text-green-800">₹{scopeSettled.toLocaleString("en-IN")}</span>
                                         </div>
                                         <div className="bg-orange-50 border border-orange-200 rounded-lg py-1.5 px-2 flex justify-between">
                                             <span className="font-bold text-orange-700">⏳ Pending</span>
-                                            <span className="font-bold text-orange-800">₹{scopePending.toLocaleString()}</span>
+                                            <span className="font-bold text-orange-800">₹{scopePending.toLocaleString("en-IN")}</span>
                                         </div>
                                     </div>
                                 )}
@@ -495,7 +495,7 @@ export function ExpensesTab({ allExpenses, allAllocations, buildings, units, use
                                 <summary className="text-xs font-bold text-indigo-800 uppercase cursor-pointer flex justify-between items-center">
                                     <span>📊 By Category</span>
                                     <span className="text-[10px] font-normal text-indigo-600">
-                                        {rows.length} categor{rows.length === 1 ? "y" : "ies"} · ₹{scopedTotal.toLocaleString()}
+                                        {rows.length} categor{rows.length === 1 ? "y" : "ies"} · ₹{scopedTotal.toLocaleString("en-IN")}
                                     </span>
                                 </summary>
                                 <div className="mt-2 space-y-1.5">
@@ -505,7 +505,7 @@ export function ExpensesTab({ allExpenses, allAllocations, buildings, units, use
                                             <div key={category} className="bg-white border border-indigo-100 rounded-lg px-2.5 py-1.5">
                                                 <div className="flex justify-between items-center text-xs">
                                                     <span className="font-bold text-gray-800">{categoryEmoji(category)} {category}</span>
-                                                    <span className="font-bold text-indigo-700">₹{total.toLocaleString()} <span className="text-[9px] text-gray-400 font-normal">· {count}</span></span>
+                                                    <span className="font-bold text-indigo-700">₹{total.toLocaleString("en-IN")} <span className="text-[9px] text-gray-400 font-normal">· {count}</span></span>
                                                 </div>
                                                 <div className="h-1 bg-indigo-100 rounded-full overflow-hidden mt-1">
                                                     <div className="h-full bg-indigo-500" style={{ width: `${pct}%` }} />
@@ -538,13 +538,13 @@ export function ExpensesTab({ allExpenses, allAllocations, buildings, units, use
                                     {searching && (
                                         <div className="py-2 px-2 bg-amber-50 border border-amber-200 rounded-lg mb-2 flex justify-between items-center">
                                             <span className="text-xs font-bold text-amber-800">{filtered.length} match{filtered.length === 1 ? "" : "es"}</span>
-                                            <span className="text-sm font-bold text-amber-800">₹{scopedTotal.toLocaleString()}</span>
+                                            <span className="text-sm font-bold text-amber-800">₹{scopedTotal.toLocaleString("en-IN")}</span>
                                         </div>
                                     )}
                                     {!searching && expenseViewMode !== "all" && (
                                         <div className="py-2 px-2 bg-teal-50 border border-teal-200 rounded-lg mb-2 flex justify-between items-center">
                                             <span className="text-xs font-bold text-teal-800">{filtered.length} entries {expenseViewMode === "daily" ? `on ${new Date(expenseSelectedDate).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}` : `in ${new Date(expenseSelectedMonth + "-01").toLocaleDateString("en-IN", { month: "long", year: "numeric" })}`}</span>
-                                            <span className="text-sm font-bold text-teal-800">₹{scopedTotal.toLocaleString()}</span>
+                                            <span className="text-sm font-bold text-teal-800">₹{scopedTotal.toLocaleString("en-IN")}</span>
                                         </div>
                                     )}
                                     {shown.map((exp) => (
@@ -567,7 +567,7 @@ export function ExpensesTab({ allExpenses, allAllocations, buildings, units, use
                                                 {exp.settled && exp.settledAt && <p className="text-[10px] text-green-600">Settled {new Date(exp.settledAt).toLocaleDateString()}{exp.settledBy ? ` by ${exp.settledBy}` : ""}</p>}
                                             </div>
                                             <div className="text-right shrink-0 flex flex-col items-end gap-2">
-                                                <p className="font-bold text-red-700">₹{Number(exp.amount).toLocaleString()}</p>
+                                                <p className="font-bold text-red-700">₹{Number(exp.amount).toLocaleString("en-IN")}</p>
                                                 {exp.receiptUrl && <a href={exp.receiptUrl} target="_blank" rel="noopener noreferrer" className="text-[10px] text-blue-600 hover:underline">📎 Receipt</a>}
                                                 <div className="flex gap-1">
                                                     <button onClick={() => handleToggleExpenseSettled(exp)} className={`text-xs font-bold px-3 min-h-11 rounded-md transition ${exp.settled ? "bg-gray-100 text-gray-600 hover:bg-gray-200" : "bg-green-600 text-white hover:bg-green-700"}`}>

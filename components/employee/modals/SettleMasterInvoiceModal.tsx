@@ -67,20 +67,20 @@ export function SettleMasterInvoiceModal({
                 <div className="grid grid-cols-3 gap-2 text-center text-xs mb-3">
                     <div className="bg-gray-50 border rounded-lg p-2">
                         <p className="text-[10px] text-gray-500 uppercase">Total</p>
-                        <p className="font-bold text-gray-800">₹{total.toLocaleString()}</p>
+                        <p className="font-bold text-gray-800">₹{total.toLocaleString("en-IN")}</p>
                     </div>
                     <div className="bg-green-50 border border-green-200 rounded-lg p-2">
                         <p className="text-[10px] text-green-700 uppercase">Paid</p>
-                        <p className="font-bold text-green-800">₹{prevPaid.toLocaleString()}</p>
+                        <p className="font-bold text-green-800">₹{prevPaid.toLocaleString("en-IN")}</p>
                     </div>
                     <div className="bg-amber-50 border border-amber-200 rounded-lg p-2">
                         <p className="text-[10px] text-amber-700 uppercase">Due</p>
-                        <p className="font-bold text-amber-800">₹{remaining.toLocaleString()}</p>
+                        <p className="font-bold text-amber-800">₹{remaining.toLocaleString("en-IN")}</p>
                     </div>
                 </div>
 
                 <div className="flex gap-2 mb-3">
-                    <button onClick={() => { setKind("full"); setReceived(String(remaining)); }} className={`flex-1 text-xs font-bold py-2 rounded-lg ${kind === "full" ? "bg-indigo-600 text-white" : "bg-gray-100 text-gray-700"}`}>Full ₹{remaining.toLocaleString()}</button>
+                    <button onClick={() => { setKind("full"); setReceived(String(remaining)); }} className={`flex-1 text-xs font-bold py-2 rounded-lg ${kind === "full" ? "bg-indigo-600 text-white" : "bg-gray-100 text-gray-700"}`}>Full ₹{remaining.toLocaleString("en-IN")}</button>
                     <button onClick={() => setKind("partial")} className={`flex-1 text-xs font-bold py-2 rounded-lg ${kind === "partial" ? "bg-indigo-600 text-white" : "bg-gray-100 text-gray-700"}`}>Partial</button>
                 </div>
 
@@ -113,7 +113,7 @@ export function SettleMasterInvoiceModal({
                                 <span>{a.unitNumber}</span>
                                 <span className="text-gray-600">
                                     {a.appliedNow > 0
-                                        ? <>+₹{a.appliedNow.toLocaleString()} <span className="text-[9px] text-gray-400">({a.towardRent}r + {a.towardElectricity}e)</span></>
+                                        ? <>+₹{a.appliedNow.toLocaleString("en-IN")} <span className="text-[9px] text-gray-400">({a.towardRent}r + {a.towardElectricity}e)</span></>
                                         : <span className="text-gray-300">—</span>}
                                 </span>
                             </div>
@@ -121,7 +121,7 @@ export function SettleMasterInvoiceModal({
                     </div>
                     <div className="bg-gray-50 px-3 py-2 border-t text-xs flex justify-between">
                         <span className="text-gray-500">Master → {preview.masterStatus}</span>
-                        <span className="font-bold">₹{preview.appliedTotal.toLocaleString()}</span>
+                        <span className="font-bold">₹{preview.appliedTotal.toLocaleString("en-IN")}</span>
                     </div>
                 </div>
 

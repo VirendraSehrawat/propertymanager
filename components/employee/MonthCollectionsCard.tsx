@@ -135,8 +135,8 @@ export function MonthCollectionsCard({
                         <div>
                             <div className="flex justify-between text-[11px] font-bold text-gray-600 mb-1">
                                 <span>
-                                    Collected ₹{collected.toLocaleString()} / ₹
-                                    {totalBilled.toLocaleString()}
+                                    Collected ₹{collected.toLocaleString("en-IN")} / ₹
+                                    {totalBilled.toLocaleString("en-IN")}
                                 </span>
                                 <span>{collectPct}%</span>
                             </div>
@@ -155,19 +155,19 @@ export function MonthCollectionsCard({
                                     Collected
                                 </p>
                                 <p className="text-xl font-bold text-green-800 mt-0.5">
-                                    ₹{collected.toLocaleString()}
+                                    ₹{collected.toLocaleString("en-IN")}
                                 </p>
                                 <div className="mt-1.5 space-y-0.5 text-[11px] text-green-700">
                                     <div className="flex justify-between">
                                         <span>🏠 Rent</span>
                                         <span className="font-bold">
-                                            ₹{paidRent.toLocaleString()}
+                                            ₹{paidRent.toLocaleString("en-IN")}
                                         </span>
                                     </div>
                                     <div className="flex justify-between">
                                         <span>⚡ Electricity</span>
                                         <span className="font-bold">
-                                            ₹{paidElec.toLocaleString()}
+                                            ₹{paidElec.toLocaleString("en-IN")}
                                         </span>
                                     </div>
                                 </div>
@@ -177,19 +177,19 @@ export function MonthCollectionsCard({
                                     Pending
                                 </p>
                                 <p className="text-xl font-bold text-red-800 mt-0.5">
-                                    ₹{due.toLocaleString()}
+                                    ₹{due.toLocaleString("en-IN")}
                                 </p>
                                 <div className="mt-1.5 space-y-0.5 text-[11px] text-red-700">
                                     <div className="flex justify-between">
                                         <span>🏠 Rent</span>
                                         <span className="font-bold">
-                                            ₹{dueRent.toLocaleString()}
+                                            ₹{dueRent.toLocaleString("en-IN")}
                                         </span>
                                     </div>
                                     <div className="flex justify-between">
                                         <span>⚡ Electricity</span>
                                         <span className="font-bold">
-                                            ₹{dueElec.toLocaleString()}
+                                            ₹{dueElec.toLocaleString("en-IN")}
                                         </span>
                                     </div>
                                 </div>
@@ -259,17 +259,17 @@ export function MonthCollectionsCard({
                                                             {inv.tenantEmail || "—"}
                                                         </p>
                                                         <p className="text-[10px] text-gray-500">
-                                                            🏠 ₹{rRent.toLocaleString()} · ⚡ ₹
-                                                            {rElec.toLocaleString()}
+                                                            🏠 ₹{rRent.toLocaleString("en-IN")} · ⚡ ₹
+                                                            {rElec.toLocaleString("en-IN")}
                                                         </p>
                                                     </div>
                                                     <div className="text-right shrink-0">
                                                         <p className="font-bold text-red-700 text-sm">
-                                                            ₹{remaining.toLocaleString()}
+                                                            ₹{remaining.toLocaleString("en-IN")}
                                                         </p>
                                                         {isPartial && (
                                                             <p className="text-[10px] text-gray-500">
-                                                                of ₹{total.toLocaleString()}
+                                                                of ₹{total.toLocaleString("en-IN")}
                                                             </p>
                                                         )}
                                                     </div>
@@ -336,8 +336,8 @@ export function MonthCollectionsCard({
                                                             {inv.tenantEmail || "—"}
                                                         </p>
                                                         <p className="text-[10px] text-gray-500">
-                                                            🏠 ₹{rent.toLocaleString()} · ⚡ ₹
-                                                            {elec.toLocaleString()}
+                                                            🏠 ₹{rent.toLocaleString("en-IN")} · ⚡ ₹
+                                                            {elec.toLocaleString("en-IN")}
                                                             {paidOn ? ` · ${paidOn}` : ""}
                                                         </p>
                                                         {ref && (
@@ -348,7 +348,7 @@ export function MonthCollectionsCard({
                                                     </div>
                                                     <div className="text-right shrink-0">
                                                         <p className="font-bold text-green-700 text-sm">
-                                                            ₹{paidAmt.toLocaleString()}
+                                                            ₹{paidAmt.toLocaleString("en-IN")}
                                                         </p>
                                                     </div>
                                                 </div>

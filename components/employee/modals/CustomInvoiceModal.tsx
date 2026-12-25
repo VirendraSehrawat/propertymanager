@@ -56,7 +56,7 @@ function CustomInvoiceForm({ units, onClose }: { units: Unit[]; onClose: () => v
             const inv = buildCustomInvoice({ unit, tenantEmail: unit.tenantEmail || "", from, to, includeRent, tasks: parsedTasks, note });
             await setDoc(doc(db, COL.invoices, inv.invoiceId), inv.fields);
             notifyInvoiceCreated(inv.invoiceId);
-            toast.success(`📄 Invoice ₹${inv.total.toLocaleString()} created for ${unit.unitNumber}. It's in Collections.`);
+            toast.success(`📄 Invoice ₹${inv.total.toLocaleString("en-IN")} created for ${unit.unitNumber}. It's in Collections.`);
             onClose();
         } catch (err) {
             toast.error(err instanceof Error ? err.message : String(err));
@@ -89,7 +89,7 @@ function CustomInvoiceForm({ units, onClose }: { units: Unit[]; onClose: () => v
                             <input type="date" value={to} min={from} onChange={e => setTo(e.target.value)} className="w-full mt-1 px-3 py-2 border border-gray-300 rounded-lg text-sm" />
                         </label>
                     </div>
-                    <p className="text-xs text-gray-500 mt-1">{inclusiveDays(from, to)} day(s) · ₹{rent.toLocaleString()} (monthly rent ₹{Number(unit?.baseRent || 0).toLocaleString()} prorated per day)</p>
+                    <p className="text-xs text-gray-500 mt-1">{inclusiveDays(from, to)} day(s) · ₹{rent.toLocaleString("en-IN")} (monthly rent ₹{Number(unit?.baseRent || 0).toLocaleString("en-IN")} prorated per day)</p>
                 </div>
             )}
 
@@ -116,7 +116,7 @@ function CustomInvoiceForm({ units, onClose }: { units: Unit[]; onClose: () => v
 
             {errors.length > 0 && <p className="text-xs text-red-600">{errors[0]}</p>}
             <div className="sticky bottom-0 bg-white pt-2 flex items-center justify-between gap-3">
-                <p className="font-bold text-gray-900">Total ₹{total.toLocaleString()}</p>
+                <p className="font-bold text-gray-900">Total ₹{total.toLocaleString("en-IN")}</p>
                 <div className="flex gap-2">
                     <button type="button" onClick={onClose} className="px-4 py-2 text-sm text-gray-600">Cancel</button>
                     <button type="submit" disabled={isSaving || errors.length > 0} className="px-4 py-2 text-sm font-bold bg-indigo-600 text-white rounded-lg disabled:opacity-50">{isSaving ? "Creating…" : "Create invoice"}</button>

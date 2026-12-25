@@ -69,7 +69,7 @@ export default function AdminTenantsPage() {
                 <div className="grid grid-cols-3 gap-3">
                     <KpiTile label="Corporate tenants" value={String(corporateCount)} tone="indigo" />
                     <KpiTile label="Units under corporate" value={String(unitsUnderCorporate)} tone="blue" />
-                    <KpiTile label="Outstanding (master)" value={`₹${outstandingMI.toLocaleString()}`} tone="amber" />
+                    <KpiTile label="Outstanding (master)" value={`₹${outstandingMI.toLocaleString("en-IN")}`} tone="amber" />
                 </div>
 
                 <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
@@ -100,7 +100,7 @@ export default function AdminTenantsPage() {
                                             <p className="text-[11px] text-gray-500 mt-0.5">{t.billingContact.email} · {t.unitIds?.length || 0} unit{t.unitIds?.length !== 1 ? "s" : ""}</p>
                                         </div>
                                         <div className="text-right shrink-0">
-                                            {openAmt > 0 && <p className="text-sm font-bold text-amber-700">₹{openAmt.toLocaleString()}</p>}
+                                            {openAmt > 0 && <p className="text-sm font-bold text-amber-700">₹{openAmt.toLocaleString("en-IN")}</p>}
                                             <p className="text-[10px] text-gray-400">{openMI.length} open MI</p>
                                         </div>
                                     </div>
@@ -272,7 +272,7 @@ function NewCorporateTenantModal({
                                 <input type="checkbox" checked={selectedUnitIds.has(u.id)} onChange={() => toggleUnit(u.id)} className="h-4 w-4" />
                                 <div className="flex-1">
                                     <p className="text-sm font-bold text-gray-800">{u.unitNumber}</p>
-                                    <p className="text-[10px] text-gray-500">Rent ₹{Number(u.baseRent || 0).toLocaleString()}</p>
+                                    <p className="text-[10px] text-gray-500">Rent ₹{Number(u.baseRent || 0).toLocaleString("en-IN")}</p>
                                 </div>
                             </label>
                         ))}

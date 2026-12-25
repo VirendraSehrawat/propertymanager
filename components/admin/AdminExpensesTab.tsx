@@ -82,7 +82,7 @@ export function AdminExpensesTab({ expenses: allExpenses, dailyLedgerEntries = [
     const handleDeleteExpense = async (exp: Expense) => {
         const closed = closedDayError(exp.date, dayCloses);
         if (closed) { toast.error(closed); return; }
-        const reason = await askReason({ title: `Delete expense of ₹${Number(exp.amount).toLocaleString()}?`, message: exp.description });
+        const reason = await askReason({ title: `Delete expense of ₹${Number(exp.amount).toLocaleString("en-IN")}?`, message: exp.description });
         if (!reason) return;
         try {
             const patch = softDeletePatch(by, reason, new Date().toISOString());
@@ -125,7 +125,7 @@ export function AdminExpensesTab({ expenses: allExpenses, dailyLedgerEntries = [
             <div className="bg-white p-4 rounded-xl border border-gray-200 flex justify-between items-center">
                 <div>
                     <h2 className="text-lg font-bold text-gray-900">💸 Property Expenses</h2>
-                    <p className="text-xs text-gray-500 mt-0.5">Total spent: ₹{totalExpenseSum.toLocaleString()} across {expenses.length} records</p>
+                    <p className="text-xs text-gray-500 mt-0.5">Total spent: ₹{totalExpenseSum.toLocaleString("en-IN")} across {expenses.length} records</p>
                     {deletedCount > 0 && (
                         <label className="mt-1 flex items-center gap-1.5 text-[11px] text-gray-500 cursor-pointer">
                             <input type="checkbox" checked={showDeleted} onChange={(e) => setShowDeleted(e.target.checked)} />
@@ -144,8 +144,8 @@ export function AdminExpensesTab({ expenses: allExpenses, dailyLedgerEntries = [
             {orphans.length > 0 && (
                 <div className="bg-amber-50 border border-amber-300 rounded-xl p-3 flex justify-between items-center gap-3">
                     <div className="text-xs text-amber-900 min-w-0">
-                        <p className="font-bold">⚠️ {orphans.length} Daily-ledger outflow{orphans.length !== 1 ? "s" : ""} (₹{orphans.reduce((s, r) => s + Number(r.amount || 0), 0).toLocaleString()}) belong to deleted expenses</p>
-                        <p className="text-[11px] text-amber-800 truncate">They still reduce the Daily totals and day closes: {orphans.slice(0, 3).map(r => `${r.date} ${r.description || ""} ₹${Number(r.amount || 0).toLocaleString()}`).join(" · ")}{orphans.length > 3 ? " …" : ""}</p>
+                        <p className="font-bold">⚠️ {orphans.length} Daily-ledger outflow{orphans.length !== 1 ? "s" : ""} (₹{orphans.reduce((s, r) => s + Number(r.amount || 0), 0).toLocaleString("en-IN")}) belong to deleted expenses</p>
+                        <p className="text-[11px] text-amber-800 truncate">They still reduce the Daily totals and day closes: {orphans.slice(0, 3).map(r => `${r.date} ${r.description || ""} ₹${Number(r.amount || 0).toLocaleString("en-IN")}`).join(" · ")}{orphans.length > 3 ? " …" : ""}</p>
                     </div>
                     <button onClick={handleFixOrphans} disabled={isFixingOrphans} className="shrink-0 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-3 py-2 rounded-lg disabled:opacity-50">
                         {isFixingOrphans ? "Fixing…" : "Remove from Daily ledger"}
@@ -163,7 +163,7 @@ export function AdminExpensesTab({ expenses: allExpenses, dailyLedgerEntries = [
                         <div key={cat.value} className="bg-white border border-gray-200 rounded-xl p-3 text-center">
                             <span className="text-xl">{cat.emoji}</span>
                             <p className="text-[11px] font-bold text-gray-700 mt-1">{cat.value}</p>
-                            <p className="text-xs font-black text-rose-600 mt-0.5">₹{catTotal.toLocaleString()}</p>
+                            <p className="text-xs font-black text-rose-600 mt-0.5">₹{catTotal.toLocaleString("en-IN")}</p>
                         </div>
                     );
                 })}
@@ -206,7 +206,7 @@ export function AdminExpensesTab({ expenses: allExpenses, dailyLedgerEntries = [
                                                 </span>
                                             )}
                                         </td>
-                                        <td className={`px-4 py-3 text-right font-bold ${exp.deleted ? "line-through" : "text-rose-600"}`}>₹{Number(exp.amount || 0).toLocaleString()}</td>
+                                        <td className={`px-4 py-3 text-right font-bold ${exp.deleted ? "line-through" : "text-rose-600"}`}>₹{Number(exp.amount || 0).toLocaleString("en-IN")}</td>
                                         <td className="px-4 py-3 text-center">
                                             {!exp.deleted && (
                                                 <button

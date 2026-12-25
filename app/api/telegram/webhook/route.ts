@@ -179,7 +179,7 @@ async function handleStatus(chatId: string) {
         if (due <= 0) continue;
         owed += due;
         openCount++;
-        lines.push(`• ${esc(d.billingPeriod || "—")}: ₹${due.toLocaleString()}`);
+        lines.push(`• ${esc(d.billingPeriod || "—")}: ₹${due.toLocaleString("en-IN")}`);
     }
 
     if (openCount === 0) {
@@ -196,7 +196,7 @@ async function handleStatus(chatId: string) {
             `📊 <b>Your balance</b>\n\n` +
             `Unit <b>${esc(user.unitNumber || "")}</b>\n` +
             lines.join("\n") +
-            `\n\n<b>Total due: ₹${owed.toLocaleString()}</b>`,
+            `\n\n<b>Total due: ₹${owed.toLocaleString("en-IN")}</b>`,
         kind: "webhookReply",
     });
 }

@@ -182,12 +182,12 @@ export function HomeTab({
             <div className="grid grid-cols-2 gap-3">
                 <button onClick={() => onNavigate("collections")} className="bg-white border border-red-200 rounded-xl p-4 text-left hover:shadow-md transition">
                     <p className="text-[10px] font-bold text-red-600 uppercase">Pending Collections</p>
-                    <p className="text-2xl font-bold text-red-800 mt-1">₹{totalPendingAmount.toLocaleString()}</p>
+                    <p className="text-2xl font-bold text-red-800 mt-1">₹{totalPendingAmount.toLocaleString("en-IN")}</p>
                     <p className="text-xs text-gray-500 mt-0.5">{pendingInvoices.length} invoices</p>
                 </button>
                 <button type="button" onClick={onOpenTodayCollections} disabled={todayCollections.length === 0} className="bg-white border border-green-200 rounded-xl p-4 text-left hover:shadow-md transition disabled:cursor-default disabled:hover:shadow-none">
                     <p className="text-[10px] font-bold text-green-600 uppercase">Collected Today</p>
-                    <p className="text-2xl font-bold text-green-800 mt-1">₹{todayCollectedAmount.toLocaleString()}</p>
+                    <p className="text-2xl font-bold text-green-800 mt-1">₹{todayCollectedAmount.toLocaleString("en-IN")}</p>
                     <p className="text-xs text-gray-500 mt-0.5">{todayCollections.length} payments{todayCollections.length > 0 ? " · tap to view" : ""}</p>
                 </button>
                 <button onClick={() => onNavigate("active")} className="bg-white border border-orange-200 rounded-xl p-4 text-left hover:shadow-md transition">
@@ -264,7 +264,7 @@ export function HomeTab({
                                     <h3 className="text-sm font-bold text-amber-800">⚠️ Previous Month Balance — {prevLabel}</h3>
                                     <p className="text-[10px] text-amber-600 mt-0.5">{outstanding.length} tenant{outstanding.length !== 1 ? "s" : ""} carrying dues</p>
                                 </div>
-                                <span className="text-base font-bold text-amber-800">₹{totalOutstanding.toLocaleString()}</span>
+                                <span className="text-base font-bold text-amber-800">₹{totalOutstanding.toLocaleString("en-IN")}</span>
                             </div>
                             <div className="divide-y divide-gray-100 max-h-80 overflow-y-auto">
                                 {outstanding.map(({ inv, total, paid, remaining, isPartial }) => {
@@ -281,11 +281,11 @@ export function HomeTab({
                                                     <span className={`text-[9px] font-bold uppercase px-1.5 py-0.5 rounded ${isPartial ? "bg-amber-100 text-amber-800" : "bg-red-100 text-red-800"}`}>{isPartial ? "Partial" : "Unpaid"}</span>
                                                 </div>
                                                 <p className="text-[11px] text-gray-600 mt-0.5 truncate">{inv.tenantEmail || "—"}</p>
-                                                <p className="text-[10px] text-gray-500 mt-0.5">🏠 Rent ₹{rRent.toLocaleString()} · ⚡ Elec ₹{rElec.toLocaleString()}</p>
-                                                {isPartial && <p className="text-[10px] text-amber-700 mt-0.5">Paid ₹{paid.toLocaleString()} of ₹{total.toLocaleString()}</p>}
+                                                <p className="text-[10px] text-gray-500 mt-0.5">🏠 Rent ₹{rRent.toLocaleString("en-IN")} · ⚡ Elec ₹{rElec.toLocaleString("en-IN")}</p>
+                                                {isPartial && <p className="text-[10px] text-amber-700 mt-0.5">Paid ₹{paid.toLocaleString("en-IN")} of ₹{total.toLocaleString("en-IN")}</p>}
                                             </div>
                                             <div className="text-right shrink-0">
-                                                <p className="font-bold text-amber-800 text-base">₹{remaining.toLocaleString()}</p>
+                                                <p className="font-bold text-amber-800 text-base">₹{remaining.toLocaleString("en-IN")}</p>
                                                 <p className="text-[10px] text-gray-400">due</p>
                                             </div>
                                         </button>
@@ -306,7 +306,7 @@ export function HomeTab({
                                     <h3 className="text-sm font-bold text-red-800">⚠️ Overdue Invoices</h3>
                                     <p className="text-[10px] text-red-600 mt-0.5">{overdueInvoices.length} invoice{overdueInvoices.length !== 1 ? "s" : ""} · tap one to record a payment</p>
                                 </div>
-                                <span className="text-base font-bold text-red-800">₹{totalOverdue.toLocaleString()}</span>
+                                <span className="text-base font-bold text-red-800">₹{totalOverdue.toLocaleString("en-IN")}</span>
                             </div>
                             <div className="divide-y divide-red-100 max-h-48 overflow-y-auto">
                                 {overdueInvoices.map(({ inv, total, paid, remaining, isPartial }) => (
@@ -324,10 +324,10 @@ export function HomeTab({
                                                 {inv.masterInvoiceId && <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700">Corporate</span>}
                                             </div>
                                             <p className="text-[10px] text-gray-500">{inv.billingPeriod}</p>
-                                            {isPartial && <p className="text-[10px] text-amber-700">Paid ₹{paid.toLocaleString()} of ₹{total.toLocaleString()}</p>}
+                                            {isPartial && <p className="text-[10px] text-amber-700">Paid ₹{paid.toLocaleString("en-IN")} of ₹{total.toLocaleString("en-IN")}</p>}
                                         </div>
                                         <div className="text-right shrink-0">
-                                            <p className="font-bold text-red-700 text-sm">₹{remaining.toLocaleString()}</p>
+                                            <p className="font-bold text-red-700 text-sm">₹{remaining.toLocaleString("en-IN")}</p>
                                             <p className="text-[10px] text-gray-400">due</p>
                                         </div>
                                     </button>

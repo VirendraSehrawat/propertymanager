@@ -81,12 +81,12 @@ export function SecurityParkingForm({ unit, collectedBy, onSaved }: Props) {
                 <p>
                     <span className="font-semibold">Security:</span>{" "}
                     {securityDone
-                        ? `₹${Number(unit.securityDeposit || 0).toLocaleString()} collected on ${new Date(unit.securityCollectedAt!).toLocaleDateString("en-IN")}`
-                        : unit.securityDeposit ? `₹${Number(unit.securityDeposit).toLocaleString()} noted, not yet collected here` : "Not collected"}
+                        ? `₹${Number(unit.securityDeposit || 0).toLocaleString("en-IN")} collected on ${new Date(unit.securityCollectedAt!).toLocaleDateString("en-IN")}`
+                        : unit.securityDeposit ? `₹${Number(unit.securityDeposit).toLocaleString("en-IN")} noted, not yet collected here` : "Not collected"}
                 </p>
                 <p>
                     <span className="font-semibold">Parking:</span>{" "}
-                    {unit.parkingCharge ? `₹${Number(unit.parkingCharge).toLocaleString()}/month` : "Not using parking"}
+                    {unit.parkingCharge ? `₹${Number(unit.parkingCharge).toLocaleString("en-IN")}/month` : "Not using parking"}
                     {paid.length > 0 && ` · Paid: ${paid.slice(-3).map(monthLabel).join(", ")}`}
                 </p>
             </div>

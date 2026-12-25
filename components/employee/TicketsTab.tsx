@@ -230,7 +230,7 @@ export function TicketsTab({ tickets, isResolved, allUnits, buildings, userEmail
                                         {ticket.comments.map((c, i) => (
                                             <div key={i} className="bg-gray-50 border border-gray-100 rounded p-2 text-xs">
                                                 <p className="text-gray-800">{c.text}</p>
-                                                <p className="text-gray-400 mt-0.5">{c.author} · {new Date(c.timestamp).toLocaleString()}</p>
+                                                <p className="text-gray-400 mt-0.5">{c.author} · {new Date(c.timestamp).toLocaleString("en-IN")}</p>
                                             </div>
                                         ))}
                                     </div>

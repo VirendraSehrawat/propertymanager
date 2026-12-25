@@ -106,9 +106,9 @@ export function SettlePaymentModal({
                     <h3 className="text-lg font-bold text-gray-800">{"\u2713"} Record Payment</h3>
                     <p className="text-xs text-gray-500 mt-0.5">{invoice.unitNumber} {"\u2014"} {invoice.billingPeriod}</p>
                     <div className="mt-2 flex justify-between text-xs bg-gray-50 border border-gray-200 rounded-md px-3 py-2">
-                        <span className="text-gray-500">Invoice ₹{total.toLocaleString()}</span>
-                        {prevPaid > 0 && <span className="text-amber-700 font-medium">Paid ₹{prevPaid.toLocaleString()}</span>}
-                        <span className="text-red-700 font-bold">Due ₹{remaining.toLocaleString()}</span>
+                        <span className="text-gray-500">Invoice ₹{total.toLocaleString("en-IN")}</span>
+                        {prevPaid > 0 && <span className="text-amber-700 font-medium">Paid ₹{prevPaid.toLocaleString("en-IN")}</span>}
+                        <span className="text-red-700 font-bold">Due ₹{remaining.toLocaleString("en-IN")}</span>
                     </div>
                     {priorPayments.length > 0 && (
                         <div className="mt-2 bg-amber-50 border border-amber-200 rounded-md p-2 space-y-1">
@@ -121,7 +121,7 @@ export function SettlePaymentModal({
                                         <span className="uppercase font-mono">{p.paymentMode || "cash"}</span>
                                         {p.paymentReference ? ` \u00b7 ${p.paymentReference}` : ""}
                                     </span>
-                                    <span className="font-bold text-amber-800">₹{Number(p.amountPaid || 0).toLocaleString()}</span>
+                                    <span className="font-bold text-amber-800">₹{Number(p.amountPaid || 0).toLocaleString("en-IN")}</span>
                                 </div>
                             ))}
                         </div>
@@ -131,7 +131,7 @@ export function SettlePaymentModal({
                     <div>
                         <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Payment</label>
                         <div className="grid grid-cols-2 gap-2">
-                            <button type="button" onClick={() => { setKind("full"); setReceived(String(remaining)); }} className={`px-3 py-2.5 rounded-md text-xs font-bold border transition ${kind === "full" ? "bg-green-600 text-white border-green-700" : "bg-white text-gray-700 border-gray-300 hover:bg-gray-50"}`}>Full ₹{remaining.toLocaleString()}</button>
+                            <button type="button" onClick={() => { setKind("full"); setReceived(String(remaining)); }} className={`px-3 py-2.5 rounded-md text-xs font-bold border transition ${kind === "full" ? "bg-green-600 text-white border-green-700" : "bg-white text-gray-700 border-gray-300 hover:bg-gray-50"}`}>Full ₹{remaining.toLocaleString("en-IN")}</button>
                             <button type="button" onClick={() => setKind("partial")} className={`px-3 py-2.5 rounded-md text-xs font-bold border transition ${kind === "partial" ? "bg-amber-500 text-white border-amber-600" : "bg-white text-gray-700 border-gray-300 hover:bg-gray-50"}`}>Other amount…</button>
                         </div>
                     </div>
@@ -149,48 +149,48 @@ export function SettlePaymentModal({
                                 autoFocus
                             />
                             <div className="mt-2 flex gap-1.5 flex-wrap">
-                                {rentDue > 0 && <button type="button" onClick={() => setReceived(String(rentDue))} className="text-[11px] px-2 py-1 rounded bg-blue-50 border border-blue-200 text-blue-700 font-bold hover:bg-blue-100">Rent only ₹{rentDue.toLocaleString()}</button>}
-                                {elecDue > 0 && <button type="button" onClick={() => setReceived(String(elecDue))} className="text-[11px] px-2 py-1 rounded bg-yellow-50 border border-yellow-200 text-yellow-700 font-bold hover:bg-yellow-100">Elec only ₹{elecDue.toLocaleString()}</button>}
-                                {otherDue > 0 && <button type="button" onClick={() => setReceived(String(remaining + otherDue))} className="text-[11px] px-2 py-1 rounded bg-indigo-50 border border-indigo-200 text-indigo-700 font-bold hover:bg-indigo-100">All {others.length + carriedIds.size + 1} pending ₹{(remaining + otherDue).toLocaleString()}</button>}
+                                {rentDue > 0 && <button type="button" onClick={() => setReceived(String(rentDue))} className="text-[11px] px-2 py-1 rounded bg-blue-50 border border-blue-200 text-blue-700 font-bold hover:bg-blue-100">Rent only ₹{rentDue.toLocaleString("en-IN")}</button>}
+                                {elecDue > 0 && <button type="button" onClick={() => setReceived(String(elecDue))} className="text-[11px] px-2 py-1 rounded bg-yellow-50 border border-yellow-200 text-yellow-700 font-bold hover:bg-yellow-100">Elec only ₹{elecDue.toLocaleString("en-IN")}</button>}
+                                {otherDue > 0 && <button type="button" onClick={() => setReceived(String(remaining + otherDue))} className="text-[11px] px-2 py-1 rounded bg-indigo-50 border border-indigo-200 text-indigo-700 font-bold hover:bg-indigo-100">All {others.length + carriedIds.size + 1} pending ₹{(remaining + otherDue).toLocaleString("en-IN")}</button>}
                             </div>
                         </div>
                     )}
                     {carriedPreview && (
                         <div className="text-[11px] bg-orange-50 border border-orange-200 rounded-md px-3 py-2 space-y-0.5" data-testid="carried-preview">
-                            <p className="font-bold text-orange-800">First ₹{towardCarried.toLocaleString()} pays the earlier month{carriedPreview.lines.length === 1 ? "" : "s"} on this bill:</p>
+                            <p className="font-bold text-orange-800">First ₹{towardCarried.toLocaleString("en-IN")} pays the earlier month{carriedPreview.lines.length === 1 ? "" : "s"} on this bill:</p>
                             {carriedPreview.lines.map((line) => {
                                 const src = carried?.sources.find((i) => i.id === line.invoiceId);
                                 return (
                                     <div key={line.invoiceId} className="flex justify-between text-orange-900">
                                         <span>{src?.billingPeriod || line.invoiceId}</span>
-                                        <span className="font-medium">+₹{line.applied.toLocaleString()} {line.fullySettled ? <span className="text-green-700">✓ paid</span> : <span className="text-amber-700">· ₹{line.remaining.toLocaleString()} left</span>}</span>
+                                        <span className="font-medium">+₹{line.applied.toLocaleString("en-IN")} {line.fullySettled ? <span className="text-green-700">✓ paid</span> : <span className="text-amber-700">· ₹{line.remaining.toLocaleString("en-IN")} left</span>}</span>
                                     </div>
                                 );
                             })}
                         </div>
                     )}
                     <div className="text-[11px] bg-gray-50 border border-gray-200 rounded-md px-3 py-2 space-y-0.5">
-                        <div className="flex justify-between"><span className="text-gray-500">Allocated to 🏠 Rent</span><span className="font-bold text-gray-800">₹{towardRent.toLocaleString()}{rentDue > 0 && ` / ₹${rentDue.toLocaleString()}`}</span></div>
-                        <div className="flex justify-between"><span className="text-gray-500">Allocated to ⚡ Electricity</span><span className="font-bold text-gray-800">₹{towardElec.toLocaleString()}{elecDue > 0 && ` / ₹${elecDue.toLocaleString()}`}</span></div>
-                        <div className="flex justify-between border-t border-gray-200 pt-1 mt-1"><span className="text-gray-600 font-medium">After this payment</span><span className={`font-bold ${receivedNum >= remaining ? "text-green-700" : "text-amber-700"}`}>{receivedNum >= remaining ? "Fully Paid ✓" : `₹${(remaining - receivedNum).toLocaleString()} still due`}</span></div>
+                        <div className="flex justify-between"><span className="text-gray-500">Allocated to 🏠 Rent</span><span className="font-bold text-gray-800">₹{towardRent.toLocaleString("en-IN")}{rentDue > 0 && ` / ₹${rentDue.toLocaleString("en-IN")}`}</span></div>
+                        <div className="flex justify-between"><span className="text-gray-500">Allocated to ⚡ Electricity</span><span className="font-bold text-gray-800">₹{towardElec.toLocaleString("en-IN")}{elecDue > 0 && ` / ₹${elecDue.toLocaleString("en-IN")}`}</span></div>
+                        <div className="flex justify-between border-t border-gray-200 pt-1 mt-1"><span className="text-gray-600 font-medium">After this payment</span><span className={`font-bold ${receivedNum >= remaining ? "text-green-700" : "text-amber-700"}`}>{receivedNum >= remaining ? "Fully Paid ✓" : `₹${(remaining - receivedNum).toLocaleString("en-IN")} still due`}</span></div>
                     </div>
                     {extraPreview && (
                         <div className="text-[11px] bg-indigo-50 border border-indigo-200 rounded-md px-3 py-2 space-y-0.5">
-                            <p className="font-bold text-indigo-800">Extra ₹{extra.toLocaleString()} will be applied oldest-first:</p>
+                            <p className="font-bold text-indigo-800">Extra ₹{extra.toLocaleString("en-IN")} will be applied oldest-first:</p>
                             {extraPreview.lines.map((line) => {
                                 const inv = others.find((i) => i.id === line.invoiceId);
                                 return (
                                     <div key={line.invoiceId} className="flex justify-between text-indigo-900">
                                         <span>{inv?.billingPeriod || line.invoiceId}</span>
                                         <span className="font-medium">
-                                            +₹{line.applied.toLocaleString()}{" "}
-                                            {line.fullySettled ? <span className="text-green-700">✓ paid</span> : <span className="text-amber-700">· ₹{line.remaining.toLocaleString()} left</span>}
+                                            +₹{line.applied.toLocaleString("en-IN")}{" "}
+                                            {line.fullySettled ? <span className="text-green-700">✓ paid</span> : <span className="text-amber-700">· ₹{line.remaining.toLocaleString("en-IN")} left</span>}
                                         </span>
                                     </div>
                                 );
                             })}
                             {extraPreview.leftover > 0 && (
-                                <p className="text-purple-700 font-medium">🪙 ₹{extraPreview.leftover.toLocaleString()} kept as advance (credit) for this tenant</p>
+                                <p className="text-purple-700 font-medium">🪙 ₹{extraPreview.leftover.toLocaleString("en-IN")} kept as advance (credit) for this tenant</p>
                             )}
                         </div>
                     )}
@@ -236,7 +236,7 @@ export function SettlePaymentModal({
                     <div className="flex gap-2 pt-2 sticky bottom-0 bg-white pb-1">
                         <button type="button" onClick={onCancel} className="flex-1 py-2 border border-gray-300 rounded-md text-sm text-gray-600">Cancel</button>
                         <button type="submit" disabled={isSubmitting || !receivedValid} className="flex-1 py-2 bg-green-600 text-white rounded-md text-sm font-bold hover:bg-green-700 disabled:bg-green-400">
-                            {isSubmitting ? "Saving..." : `\u2713 Save ₹${receivedNum.toLocaleString()}`}
+                            {isSubmitting ? "Saving..." : `\u2713 Save ₹${receivedNum.toLocaleString("en-IN")}`}
                         </button>
                     </div>
                 </form>
