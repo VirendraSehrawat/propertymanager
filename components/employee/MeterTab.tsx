@@ -1,5 +1,6 @@
 "use client";
 
+import { guardMonthInvoice } from "@/lib/invoiceDuplicate";
 import { trackAction } from "@/lib/useUsageTracking";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { doc, getDoc, writeBatch, deleteField } from "firebase/firestore";
@@ -385,7 +386,7 @@ export function MeterTab({ occupiedUnits, allInvoices, electricityRate, building
                 try {
                     const invoiceId = meterInvoiceId(unit.id, billingMonth);
                     // Never override in bulk — an existing invoice needs a person to look at it.
-                    if (await readExistingInvoice(invoiceId)) {
+                    if (guardMonthInvoice(allInvoices, unit.id, billingMonth, invoiceId).kind !== "create" || await readExistingInvoice(invoiceId)) {
                         skipped.push(`${unit.unitNumber} (invoice already exists)`);
                         continue;
                     }

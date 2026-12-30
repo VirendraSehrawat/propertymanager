@@ -1,5 +1,6 @@
 "use client";
 
+import { guardMonthInvoice } from "@/lib/invoiceDuplicate";
 import { useState } from "react";
 import { doc, updateDoc, addDoc, collection, getDoc, getDocs, where, query, writeBatch, deleteField } from "firebase/firestore";
 import { db } from "@/lib/firebase";
@@ -189,6 +190,12 @@ export function AdminInvoicesTab({
         const monthKey = `${month}_${year}`;
         const chargeSuffix = singleInvChargeType === "rent" ? "_rent" : singleInvChargeType === "electricity" ? "_elec" : "";
         const invoiceId = `inv_${unit.id}_${monthKey}${chargeSuffix}`;
+
+        const guard = guardMonthInvoice(allInvoicesForDashboard, unit.id, singleInvMonth, invoiceId);
+        if (guard.kind === "duplicate") {
+            alert(`${unit.unitNumber} already has an invoice for this month (${guard.existingId}). Edit that invoice from Collections instead of creating a second one.`);
+            return;
+        }
 
         const existingSnap = await getDoc(doc(db, "invoices", invoiceId));
         if (existingSnap.exists()) {

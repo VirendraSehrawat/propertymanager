@@ -21,7 +21,6 @@ Columns: **Backlog → Ready → In progress → Review → Done**. Priority: P0
 |---|---|---|---|---|---|
 | PB-03 | Move notification routes to the Admin SDK | `invoice-created` / `payment-recorded` read Firestore with the client SDK (`lib/firebase`) on the server, which only works if rules allow unauthenticated reads | Routes use `getAdminApp()`; no client SDK import under `app/api/` | feature-dev | S |
 | C4 | Validate request bodies (zod) on every API route | Bodies are hand-cast (`as { invoiceId?: string }`) | Invalid bodies return 400 with a clear error; tests | feature-dev | M |
-| E6 | Block duplicate invoices per unit per month | Domain rule "one invoice per unit per month" is not enforced at write time | Second create for the same unit and month is rejected or reused; test added | feature-dev | M |
 | E2 / B2 | Split a lump-sum payment across all pending invoices | Only the oldest invoice auto-settles; managers fix the rest by hand (`MANAGER_ACTIONS.md` §6) | Oldest first, exact paise, idempotent; integration test | feature-dev | M |
 | E1 | Printable / shareable payment receipt | No receipt or PDF code exists; listed as roadmap in `MANAGER_ACTIONS.md` | Staff can open, print and share a receipt for any payment | feature-dev | M |
 | PB-04 | Send receipt to tenant on Telegram after payment | Usage doc candidate #9; Telegram client already exists | Tenant gets amount, period, mode and balance; send failure never blocks the payment | feature-dev | S |
@@ -69,6 +68,7 @@ _Nothing yet._ Move a row here with the branch name and start date.
 | PB-02 | Lock down `telegram/link-code` | `fix/PB-01-02-api-auth` (2026-12-30) | Email comes from the verified token; body ignored. Stub `users` doc only for admin/employee; tenants with no doc get 404. Tests in same file. Note: tenant callers whose `users` doc has no claim/role are 403 (role lookup is by doc id = uid). |
 | H5 | Commit `firestore.indexes.json` | `fix/C1-rules-test-bypass` (2026-12-30) | `firestore.indexes.json` added (empty `indexes`) and `firebase.json` points to it. Audit of all queries: none needs a composite index (equality-only combos, or range+orderBy on the same field in `AdminUsageTab`). Add entries here if a future query mixes range/order on different fields. |
 | B6 | Run lint in CI | `fix/C1-rules-test-bypass` (2026-12-30) | `Lint` step (`npm run lint`) added to `.github/workflows/test.yml` between typecheck and unit tests. Lint currently has 0 errors, 1 warning. |
+| E6 | Block duplicate invoices per unit per month | `fix/C1-rules-test-bypass` (2026-12-30) | New `lib/invoiceDuplicate.ts` (`guardMonthInvoice`: create / reuse same id / duplicate). Ids were already deterministic; the gap was admin single-invoice `_rent`/`_elec` ids beside the plain one. Admin form now rejects a different-id duplicate; Meter bulk-draft skips it. Same-id override flow unchanged (idempotent). Test: `__tests__/invoiceDuplicate.test.ts` (in `test:unit`). No rules change. Typecheck, lint, test:unit green. |
 
 ## Done (recent, from git log)
 
