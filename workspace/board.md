@@ -12,7 +12,6 @@ Columns: **Backlog → Ready → In progress → Review → Done**. Priority: P0
 
 | ID | Activity | Why (evidence from scan) | Acceptance criteria | Owner | Size |
 |---|---|---|---|---|---|
-| C1 | Remove test-account bypasses from Firestore rules | `firestore.rules` lines 117, 124, 205–206 still grant admin/employee to `admin@test.com` / `employee@test.com` | No `test.com` in rules; rules tests updated and green on the emulator | feature-dev | S |
 | PB-01 | Add auth to the 3 unprotected API routes | `notifications/invoice-created`, `notifications/payment-recorded` and `telegram/link-code` never call `verifyAuthToken`. Anyone can send Telegram messages about any invoice | Each route returns 401 without a valid ID token and 403 for the wrong role; tests for both paths | feature-dev | M |
 | PB-02 | Lock down `telegram/link-code` | Takes any `email` from the body and creates a stub `users` doc when none exists. An outsider can create user docs or get a link code for someone else's email | Email comes from the verified token, not the body; no stub user creation without staff role; test added | feature-dev | S |
 | B1 | Finish rules tests | Self-settle guard and role escalation not yet covered in `__tests__/rules.test.ts` | Tenant cannot set `status:"paid"`, overpay, edit financial fields or change own `role` | qa-tester | M |
@@ -66,7 +65,9 @@ _Nothing yet._ Move a row here with the branch name and start date.
 
 ## Review
 
-_Nothing yet._
+| ID | Activity | Branch | Notes |
+|---|---|---|---|
+| C1 | Remove test-account bypasses from Firestore rules | `fix/C1-rules-test-bypass` (2026-12-30) | Removed `admin@test.com`/`employee@test.com` from `isAdmin`, `isEmployee` and `users` create rule (no `test.com` left in rules). Added emulator test (email-only tokens get no access / cannot self-create admin or employee). Typecheck, lint, test:unit, rules tests green. **Needs security review.** Observation: `getRole()` reads `request.auth.token.role` directly, which errors (deny) when the claim is absent, so the users-doc fallback never works; not changed here. |
 
 ## Done (recent, from git log)
 

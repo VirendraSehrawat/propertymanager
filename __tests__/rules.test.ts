@@ -57,6 +57,20 @@ async function seed(path: [string, string], data: Record<string, unknown>) {
     });
 }
 
+describe("role resolution — no email-based bypass", () => {
+    // Token has no role claim; emails look like the old hard-coded test accounts.
+    const noClaim = (uid: string, email: string) =>
+        testEnv.authenticatedContext(uid, { email }).firestore();
+
+    it("email alone grants no staff access or privileged user-doc creation", async () => {
+        await seed(["users", "other"], { role: "tenant", email: "o@x.com" });
+        await assertFails(getDoc(doc(noClaim("a1", "admin@example.com"), "users", "other")));
+        await assertFails(setDoc(doc(noClaim("a1", "admin@example.com"), "users", "a1"), { role: "admin", email: "admin@example.com" }));
+        await assertFails(setDoc(doc(noClaim("e1", "employee@example.com"), "users", "e1"), { role: "employee", email: "employee@example.com" }));
+        await assertSucceeds(setDoc(doc(noClaim("t1", "t1@example.com"), "users", "t1"), { role: "tenant", email: "t1@example.com" }));
+    });
+});
+
 const baseLedgerRow = {
     tenantEmail: "t@x.com",
     invoiceId: "inv1",

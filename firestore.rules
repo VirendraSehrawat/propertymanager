@@ -112,17 +112,11 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      return isAuthenticated() && (
-        getRole() == 'admin' ||
-        request.auth.token.email == 'admin@test.com'
-      );
+      return isAuthenticated() && getRole() == 'admin';
     }
 
     function isEmployee() {
-      return isAuthenticated() && (
-        getRole() == 'employee' ||
-        request.auth.token.email == 'employee@test.com'
-      );
+      return isAuthenticated() && getRole() == 'employee';
     }
 
     function isStaff() {
@@ -198,13 +192,9 @@ service cloud.firestore {
       // User can read their own profile; Staff can read all profiles
       allow read: if isOwner(userId) || isStaff();
 
-      // Create: User can create their own doc as tenant (or admin/employee if bootstrapping special test emails), or Admin can create any
+      // Create: User can create their own doc as tenant, or Admin can create any
       allow create: if isAuthenticated() && (
-        (isOwner(userId) && (
-          request.resource.data.role == 'tenant' ||
-          (request.auth.token.email == 'admin@test.com' && request.resource.data.role == 'admin') ||
-          (request.auth.token.email == 'employee@test.com' && request.resource.data.role == 'employee')
-        )) ||
+        (isOwner(userId) && request.resource.data.role == 'tenant') ||
         isAdmin()
       );
 
