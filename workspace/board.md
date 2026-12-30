@@ -13,6 +13,8 @@ Columns: **Backlog → Ready → In progress → Review → Done**. Priority: P0
 | ID | Activity | Why (evidence from scan) | Acceptance criteria | Owner | Size |
 |---|---|---|---|---|---|
 
+**C1 dropped (2026-12-30):** owner wants the test accounts kept in `firestore.rules`. Do not remove them.
+
 ## Backlog: P1
 
 | ID | Activity | Why (evidence) | Acceptance criteria | Owner | Size |
