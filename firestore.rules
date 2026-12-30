@@ -246,6 +246,8 @@ service cloud.firestore {
           'status', 'transactionId', 'amountPaid', 'paymentScreenshotUrl',
           'paymentNote', 'submittedAt'
         ]) &&
+        // Only an open invoice can be claimed; settled/written-off ones are frozen.
+        resource.data.status in ['unpaid', 'pending'] &&
         // Tenants may only move an invoice INTO review — never self-settle.
         request.resource.data.status == 'pending' &&
         // Claimed amount must be a non-negative number not exceeding the total.

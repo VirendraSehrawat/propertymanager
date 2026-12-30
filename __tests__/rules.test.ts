@@ -228,3 +228,96 @@ describe("usageEvents — staff append, admin read", () => {
         await assertFails(updateDoc(doc(admin(), "usageEvents", "e4"), { tab: "home" }));
     });
 });
+
+describe("invoices — tenant cannot self-settle, overpay or edit financials (B1)", () => {
+    const tenantEmail = "t@x.com";
+    const tenant = () =>
+        testEnv.authenticatedContext("ten1", { role: "tenant", email: tenantEmail }).firestore();
+    const otherTenant = () =>
+        testEnv.authenticatedContext("ten2", { role: "tenant", email: "o@x.com" }).firestore();
+    const inv = {
+        unitId: "u1", unitNumber: "101", tenantEmail, status: "unpaid",
+        totalAmount: 10000, baseRent: 9000, electricityCharge: 1000,
+        amountPaid: 0, billingPeriod: "2026-10",
+    };
+    const ref = (db: ReturnType<typeof tenant>, id = "i1") => doc(db, "invoices", id);
+
+    beforeEach(async () => {
+        await seed(["invoices", "i1"], inv);
+        await seed(["users", "ten1"], { role: "tenant", email: tenantEmail });
+    });
+
+    it("tenant CAN submit a payment claim (pending, amount <= total)", async () => {
+        await assertSucceeds(updateDoc(ref(tenant()), {
+            status: "pending", amountPaid: 10000, transactionId: "UPI1", submittedAt: now(),
+        }));
+    });
+
+    it("tenant CANNOT set status to paid / written-off / unpaid", async () => {
+        for (const status of ["paid", "written-off", "unpaid", "partial"]) {
+            await assertFails(updateDoc(ref(tenant()), { status, amountPaid: 10000 }));
+        }
+    });
+
+    it("tenant CANNOT overpay or claim a negative / non-numeric amount", async () => {
+        await assertFails(updateDoc(ref(tenant()), { status: "pending", amountPaid: 10001 }));
+        await assertFails(updateDoc(ref(tenant()), { status: "pending", amountPaid: -1 }));
+        await assertFails(updateDoc(ref(tenant()), { status: "pending", amountPaid: "5000" }));
+    });
+
+    it("tenant CANNOT edit financial fields, even alongside a valid claim", async () => {
+        for (const patch of [
+            { totalAmount: 1 }, { baseRent: 1 }, { electricityCharge: 0 },
+            { tenantEmail: "o@x.com" }, { unitId: "u2" }, { billingPeriod: "2026-09" },
+        ]) {
+            await assertFails(updateDoc(ref(tenant()), { status: "pending", amountPaid: 100, ...patch }));
+            await assertFails(updateDoc(ref(tenant()), patch));
+        }
+    });
+
+    it("tenant CANNOT touch another tenant's invoice, create or delete", async () => {
+        await assertFails(updateDoc(ref(otherTenant()), { status: "pending", amountPaid: 100 }));
+        await assertFails(setDoc(doc(tenant(), "invoices", "new"), { ...inv, status: "paid" }));
+        await assertFails(deleteDoc(ref(tenant())));
+    });
+
+    it("tenant CANNOT rewrite an already-settled invoice back to pending", async () => {
+        await seed(["invoices", "i2"], { ...inv, status: "paid", amountPaid: 10000 });
+        await assertFails(updateDoc(ref(tenant(), "i2"), { status: "pending", amountPaid: 0 }));
+    });
+
+    it("staff CAN settle", async () => {
+        await assertSucceeds(updateDoc(ref(employee()), { status: "paid", amountPaid: 10000 }));
+    });
+});
+
+describe("users — role escalation (B1)", () => {
+    const tenantDb = () =>
+        testEnv.authenticatedContext("ten1", { role: "tenant", email: "t@x.com" }).firestore();
+
+    beforeEach(async () => {
+        await seed(["users", "ten1"], { role: "tenant", email: "t@x.com", name: "T" });
+    });
+
+    it("tenant CAN update own non-role fields", async () => {
+        await assertSucceeds(updateDoc(doc(tenantDb(), "users", "ten1"), { name: "New", telegramOptIn: true }));
+    });
+
+    it("tenant CANNOT change own role", async () => {
+        await assertFails(updateDoc(doc(tenantDb(), "users", "ten1"), { role: "admin" }));
+        await assertFails(updateDoc(doc(tenantDb(), "users", "ten1"), { role: "employee" }));
+        await assertFails(setDoc(doc(tenantDb(), "users", "ten1"), { role: "admin", email: "t@x.com" }));
+    });
+
+    it("tenant CANNOT create a non-tenant profile or edit someone else's", async () => {
+        await assertFails(setDoc(doc(tenantDb(), "users", "ten9"), { role: "admin", email: "t@x.com" }));
+        await seed(["users", "other"], { role: "tenant", email: "o@x.com" });
+        await assertFails(updateDoc(doc(tenantDb(), "users", "other"), { name: "hax" }));
+    });
+
+    it("tenant CANNOT delete own profile; employee CANNOT promote; admin CAN", async () => {
+        await assertFails(deleteDoc(doc(tenantDb(), "users", "ten1")));
+        await assertFails(updateDoc(doc(employee(), "users", "ten1"), { role: "admin" }));
+        await assertSucceeds(updateDoc(doc(admin(), "users", "ten1"), { role: "employee" }));
+    });
+});
