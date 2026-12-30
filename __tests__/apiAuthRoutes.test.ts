@@ -12,32 +12,27 @@ vi.mock("@/lib/serverAuth", () => ({
     getAdminApp: () => ({}),
     verifyAuthToken: async () => verified,
 }));
-vi.mock("firebase-admin/firestore", () => ({
-    getFirestore: () => ({
-        collection: () => ({
-            doc: () => ({
-                get: async () => ({ exists: userDocRole !== undefined, get: () => userDocRole }),
-            }),
-        }),
-    }),
-}));
-
 const getDoc = vi.fn();
 const getDocs = vi.fn();
 const addDoc = vi.fn(async () => ({ id: "new-user" }));
 const updateDoc = vi.fn(async () => undefined);
-const where = vi.fn((...a: unknown[]) => a);
-vi.mock("firebase/firestore", () => ({
-    doc: (...a: unknown[]) => a,
-    getDoc: (...a: unknown[]) => getDoc(...a),
-    collection: (...a: unknown[]) => a,
-    query: (...a: unknown[]) => a,
-    where: (...a: unknown[]) => where(...a),
-    getDocs: (...a: unknown[]) => getDocs(...a),
-    addDoc: (...a: unknown[]) => addDoc(...(a as [])),
-    updateDoc: (...a: unknown[]) => updateDoc(...(a as [])),
+const where = vi.fn((...a: unknown[]) => ({ get: () => getDocs(...a) }));
+vi.mock("firebase-admin/firestore", () => ({
+    getFirestore: () => ({
+        collection: (name: string) => ({
+            // users/<uid> doubles as the role lookup; invoices/<id> is the notification read.
+            doc: (id: string) => ({
+                get: async () =>
+                    name === "users"
+                        ? { exists: userDocRole !== undefined, get: () => userDocRole }
+                        : getDoc(name, id),
+                update: (...a: unknown[]) => updateDoc(...(a as [])),
+            }),
+            where: (...a: unknown[]) => where(...a),
+            add: (...a: unknown[]) => addDoc(...(a as [])),
+        }),
+    }),
 }));
-vi.mock("@/lib/firebase", () => ({ db: {} }));
 vi.mock("@/lib/telegram/messages", () => ({
     sendInvoiceCreated: vi.fn(async () => ({ ok: true })),
     sendPaymentReceived: vi.fn(async () => ({ ok: true })),

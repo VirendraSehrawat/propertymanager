@@ -21,6 +21,7 @@
 import { NextResponse } from "next/server";
 import { getFirestore } from "firebase-admin/firestore";
 import { getAdminApp } from "@/lib/serverAuth";
+import { parseParams, reminderQuery } from "@/lib/apiSchemas";
 import { paymentRemindersDue, type DueInvoice, type DueUnit } from "@/lib/paymentDue";
 import { sendPaymentReminder, sendReminderSummary, type ReminderSummaryLine } from "@/lib/telegram/messages";
 import { getAdminChatId } from "@/lib/telegram/recipients";
@@ -46,7 +47,9 @@ export async function GET(request: Request) {
     if (!authorized(request)) {
         return NextResponse.json({ error: process.env.CRON_SECRET ? "unauthorized" : "CRON_SECRET not configured" }, { status: 401 });
     }
-    const dryRun = new URL(request.url).searchParams.get("dryRun") === "1";
+    const q = parseParams({ dryRun: new URL(request.url).searchParams.get("dryRun") ?? undefined }, reminderQuery);
+    if ("response" in q) return q.response;
+    const dryRun = q.data.dryRun === "1";
 
     try {
         const db = getFirestore(getAdminApp());

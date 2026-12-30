@@ -14,6 +14,7 @@
 import { NextResponse } from "next/server";
 import { getFirestore } from "firebase-admin/firestore";
 import { getAdminApp, verifyAuthToken } from "@/lib/serverAuth";
+import { auditQuery, parseParams } from "@/lib/apiSchemas";
 import { computeLedgerDrift, type AuditInvoice, type AuditLedgerRow } from "@/lib/ledgerAudit";
 
 export const runtime = "nodejs";
@@ -47,8 +48,9 @@ export async function GET(request: Request) {
 
     // 3. Parse tolerance.
     const url = new URL(request.url);
-    const tolRaw = url.searchParams.get("tolerance");
-    const tolerance = tolRaw !== null && Number.isFinite(Number(tolRaw)) ? Number(tolRaw) : 1;
+    const q = parseParams({ tolerance: url.searchParams.get("tolerance") ?? undefined }, auditQuery);
+    if ("response" in q) return q.response;
+    const tolerance = q.data.tolerance;
 
     // 4. Read ledger rows across both collections + all invoices.
     const ledgerRows: AuditLedgerRow[] = [];

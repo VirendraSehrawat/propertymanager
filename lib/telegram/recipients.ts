@@ -1,14 +1,15 @@
 /**
  * Recipient resolution helpers for the Telegram integration.
  *
- * All lookups are Firestore reads via the client SDK (which works fine on
- * the server side in Next.js API routes). They intentionally return null
+ * All lookups are Firestore reads via the Admin SDK (server-only; bypasses
+ * rules, so callers must authenticate first). They intentionally return null
  * rather than throwing when a chat is not linked — the caller is expected
  * to fall back to admin-only notification.
  */
 
-import { collection, getDocs, query, where } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { getFirestore } from "firebase-admin/firestore";
+import { getAdminApp } from "@/lib/serverAuth";
+import { COL } from "@/lib/collections";
 import { randomBytes } from "crypto";
 
 /** The admin channel id from env — always available as a fallback recipient. */
@@ -32,7 +33,7 @@ export async function resolveTenantChatIdByEmail(tenantEmail?: string | null): P
     const email = tenantEmail.toLowerCase().trim();
     if (!email) return null;
     try {
-        const snap = await getDocs(query(collection(db, "users"), where("email", "==", email)));
+        const snap = await getFirestore(getAdminApp()).collection(COL.users).where("email", "==", email).get();
         for (const d of snap.docs) {
             const data = d.data() as { telegramChatId?: string | number; telegramOptIn?: boolean };
             if (data.telegramOptIn && data.telegramChatId) {

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { buildCloudinarySignature, deriveCloudinaryTarget } from "@/lib/cloudinary";
 import { verifyAuthToken } from "@/lib/serverAuth";
+import { parseParams, uploadFields } from "@/lib/apiSchemas";
 
 export const runtime = "nodejs";
 
@@ -31,7 +32,10 @@ export async function POST(request: Request) {
 
         const formData = await request.formData();
         const file = formData.get("file");
-        const originalPath = String(formData.get("path") || "uploads/file");
+        const rawPath = formData.get("path");
+        const fields = parseParams({ path: typeof rawPath === "string" && rawPath ? rawPath : undefined }, uploadFields, "form");
+        if ("response" in fields) return fields.response;
+        const originalPath = fields.data.path;
 
         if (!(file instanceof File)) {
             return NextResponse.json({ error: "Missing file in upload request." }, { status: 400 });

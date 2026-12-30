@@ -17,9 +17,11 @@
  */
 
 import { NextResponse } from "next/server";
-import { doc, getDoc } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { getFirestore } from "firebase-admin/firestore";
+import { getAdminApp } from "@/lib/serverAuth";
+import { COL } from "@/lib/collections";
 import { requireRole, STAFF_ROLES } from "@/lib/apiAuth";
+import { invoiceCreatedBody, parseJsonBody } from "@/lib/apiSchemas";
 import { sendInvoiceCreated, type InvoiceContext } from "@/lib/telegram/messages";
 import { getAdminChatId, resolveTenantChatIdByEmail } from "@/lib/telegram/recipients";
 
@@ -29,20 +31,13 @@ export async function POST(request: Request) {
     const auth = await requireRole(request, STAFF_ROLES);
     if ("response" in auth) return auth.response;
 
-    let payload: { invoiceId?: string };
-    try {
-        payload = (await request.json()) as { invoiceId?: string };
-    } catch {
-        return NextResponse.json({ error: "invalid json" }, { status: 400 });
-    }
-    const invoiceId = payload.invoiceId;
-    if (!invoiceId) {
-        return NextResponse.json({ error: "invoiceId required" }, { status: 400 });
-    }
+    const parsed = await parseJsonBody(request, invoiceCreatedBody);
+    if ("response" in parsed) return parsed.response;
+    const { invoiceId } = parsed.data;
 
     try {
-        const snap = await getDoc(doc(db, "invoices", invoiceId));
-        if (!snap.exists()) {
+        const snap = await getFirestore(getAdminApp()).collection(COL.invoices).doc(invoiceId).get();
+        if (!snap.exists) {
             return NextResponse.json({ error: "invoice not found" }, { status: 404 });
         }
         const inv = snap.data() as {

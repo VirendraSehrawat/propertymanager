@@ -17,29 +17,15 @@
 
 import { ownBalance } from "@/lib/balance";
 import { NextResponse } from "next/server";
-import {
-    collection,
-    doc,
-    getDoc,
-    getDocs,
-    query,
-    updateDoc,
-    where,
-} from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { getFirestore } from "firebase-admin/firestore";
+import { getAdminApp } from "@/lib/serverAuth";
+import { COL } from "@/lib/collections";
+import { parseJsonBody, telegramUpdate } from "@/lib/apiSchemas";
 import { sendTelegramMessage, esc } from "@/lib/telegram/client";
 
 export const runtime = "nodejs";
 
-interface TelegramUpdate {
-    update_id: number;
-    message?: {
-        message_id: number;
-        from?: { id: number; username?: string; first_name?: string };
-        chat: { id: number; type: string };
-        text?: string;
-    };
-}
+const adminDb = () => getFirestore(getAdminApp());
 
 export async function POST(request: Request) {
     const expected = process.env.TELEGRAM_WEBHOOK_SECRET;
@@ -48,12 +34,9 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "forbidden" }, { status: 403 });
     }
 
-    let update: TelegramUpdate;
-    try {
-        update = (await request.json()) as TelegramUpdate;
-    } catch {
-        return NextResponse.json({ error: "invalid json" }, { status: 400 });
-    }
+    const parsed = await parseJsonBody(request, telegramUpdate);
+    if ("response" in parsed) return parsed.response;
+    const update = parsed.data;
 
     const msg = update.message;
     if (!msg || !msg.text) {
@@ -105,7 +88,7 @@ async function handleStart(chatId: string, username: string, text: string) {
     }
 
     // Find the user with this linkCode.
-    const snap = await getDocs(query(collection(db, "users"), where("telegramLinkCode", "==", code)));
+    const snap = await adminDb().collection(COL.users).where("telegramLinkCode", "==", code).get();
     if (snap.empty) {
         await sendTelegramMessage({
             chatId,
@@ -118,7 +101,7 @@ async function handleStart(chatId: string, username: string, text: string) {
     const userDoc = snap.docs[0];
     const userData = userDoc.data() as { unitNumber?: string; name?: string };
 
-    await updateDoc(doc(db, "users", userDoc.id), {
+    await adminDb().collection(COL.users).doc(userDoc.id).update({
         telegramChatId: chatId,
         telegramUsername: username || null,
         telegramOptIn: true,
@@ -139,9 +122,9 @@ async function handleStart(chatId: string, username: string, text: string) {
 }
 
 async function handleStop(chatId: string) {
-    const snap = await getDocs(query(collection(db, "users"), where("telegramChatId", "==", chatId)));
+    const snap = await adminDb().collection(COL.users).where("telegramChatId", "==", chatId).get();
     for (const d of snap.docs) {
-        await updateDoc(doc(db, "users", d.id), { telegramOptIn: false });
+        await d.ref.update({ telegramOptIn: false });
     }
     await sendTelegramMessage({
         chatId,
@@ -152,7 +135,7 @@ async function handleStop(chatId: string) {
 
 async function handleStatus(chatId: string) {
     // Find the linked user.
-    const snap = await getDocs(query(collection(db, "users"), where("telegramChatId", "==", chatId)));
+    const snap = await adminDb().collection(COL.users).where("telegramChatId", "==", chatId).get();
     if (snap.empty) {
         await sendTelegramMessage({
             chatId,
@@ -168,7 +151,7 @@ async function handleStatus(chatId: string) {
         return;
     }
 
-    const invSnap = await getDocs(query(collection(db, "invoices"), where("tenantEmail", "==", email)));
+    const invSnap = await adminDb().collection(COL.invoices).where("tenantEmail", "==", email).get();
     let owed = 0;
     let openCount = 0;
     const lines: string[] = [];
@@ -219,10 +202,3 @@ export async function GET() {
     const configured = Boolean(process.env.TELEGRAM_BOT_TOKEN);
     return NextResponse.json({ ok: true, configured });
 }
-
-// Used by handleStatus to look up the linked user doc; ensures the doc still
-// exists even if the user was deleted between updates.
-async function _unusedCompat(id: string) {
-    return getDoc(doc(db, "users", id));
-}
-void _unusedCompat;

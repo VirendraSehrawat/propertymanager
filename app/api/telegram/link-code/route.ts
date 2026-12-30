@@ -3,7 +3,8 @@
  *
  *   POST /api/telegram/link-code
  *   Authorization: Bearer <Firebase ID token>
- *   (the email is taken from the verified token; any request body is ignored)
+ *   (the email is taken from the verified token; any request body is ignored,
+ *   so there is nothing to validate)
  *
  * Idempotent — returns the same code until it is consumed by /start.
  *
@@ -12,8 +13,9 @@
  */
 
 import { NextResponse } from "next/server";
-import { collection, getDocs, query, updateDoc, where, doc, addDoc } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { getFirestore } from "firebase-admin/firestore";
+import { getAdminApp } from "@/lib/serverAuth";
+import { COL } from "@/lib/collections";
 import { requireRole, STAFF_ROLES } from "@/lib/apiAuth";
 import { generateLinkCode, getBotUsername } from "@/lib/telegram/recipients";
 
@@ -36,7 +38,8 @@ export async function POST(request: Request) {
     }
 
     try {
-        const snap = await getDocs(query(collection(db, "users"), where("email", "==", email)));
+        const db = getFirestore(getAdminApp());
+        const snap = await db.collection(COL.users).where("email", "==", email).get();
 
         let userDocId: string;
         let existingCode: string | undefined;
@@ -47,7 +50,7 @@ export async function POST(request: Request) {
             }
             // Create a stub user doc so /start can find it. This mirrors the
             // pattern in AuthContext where a user doc is created on first login.
-            const ref = await addDoc(collection(db, "users"), {
+            const ref = await db.collection(COL.users).add({
                 email,
                 role: "tenant",
                 createdAt: new Date().toISOString(),
@@ -72,7 +75,7 @@ export async function POST(request: Request) {
 
         const code = existingCode || generateLinkCode();
         if (!existingCode) {
-            await updateDoc(doc(db, "users", userDocId), { telegramLinkCode: code });
+            await db.collection(COL.users).doc(userDocId).update({ telegramLinkCode: code });
         }
 
         return NextResponse.json({

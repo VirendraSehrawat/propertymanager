@@ -16,40 +16,27 @@
  */
 
 import { NextResponse } from "next/server";
-import { doc, getDoc } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { getFirestore } from "firebase-admin/firestore";
+import { getAdminApp } from "@/lib/serverAuth";
+import { COL } from "@/lib/collections";
 import { requireRole, STAFF_ROLES } from "@/lib/apiAuth";
+import { paymentRecordedBody, parseJsonBody } from "@/lib/apiSchemas";
 import { sendPaymentReceived, sendPaymentPartial, type PaymentContext } from "@/lib/telegram/messages";
 import { getAdminChatId, resolveTenantChatIdByEmail } from "@/lib/telegram/recipients";
 
 export const runtime = "nodejs";
 
-interface Body {
-    invoiceId?: string;
-    amount?: number;
-    fully?: boolean;
-    mode?: string;
-    reference?: string;
-    ledgerId?: string;
-}
-
 export async function POST(request: Request) {
     const auth = await requireRole(request, STAFF_ROLES);
     if ("response" in auth) return auth.response;
 
-    let body: Body;
-    try {
-        body = (await request.json()) as Body;
-    } catch {
-        return NextResponse.json({ error: "invalid json" }, { status: 400 });
-    }
-    if (!body.invoiceId) {
-        return NextResponse.json({ error: "invoiceId required" }, { status: 400 });
-    }
+    const parsed = await parseJsonBody(request, paymentRecordedBody);
+    if ("response" in parsed) return parsed.response;
+    const body = parsed.data;
 
     try {
-        const snap = await getDoc(doc(db, "invoices", body.invoiceId));
-        if (!snap.exists()) {
+        const snap = await getFirestore(getAdminApp()).collection(COL.invoices).doc(body.invoiceId).get();
+        if (!snap.exists) {
             return NextResponse.json({ error: "invoice not found" }, { status: 404 });
         }
         const inv = snap.data() as {
