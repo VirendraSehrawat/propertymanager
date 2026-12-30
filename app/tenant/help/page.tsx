@@ -5,9 +5,9 @@ import Link from "next/link";
 export default function TenantHelpPage() {
     return (
         <div className="min-h-screen bg-gray-50 pb-12">
-            <nav className="bg-blue-600 px-6 py-4 flex justify-between items-center text-white shadow-md">
+            <nav className="bg-teal-700 px-6 py-4 flex justify-between items-center text-white shadow-md">
                 <h1 className="text-xl font-bold">Help & Guide</h1>
-                <Link href="/tenant" className="text-sm bg-blue-700 hover:bg-blue-800 px-4 py-2 rounded transition">
+                <Link href="/tenant" className="text-sm bg-teal-800 hover:bg-teal-900 px-4 py-2 rounded transition">
                     ← Back to Portal
                 </Link>
             </nav>

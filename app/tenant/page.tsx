@@ -206,11 +206,11 @@ export default function TenantDashboard() {
 
     return (
         <div className="min-h-screen bg-gray-50">
-            <nav className="bg-blue-600 px-6 py-4 flex justify-between items-center text-white shadow-md">
+            <nav className="bg-teal-700 px-6 py-4 flex justify-between items-center text-white shadow-md">
                 <h1 className="text-xl font-bold">Tenant Portal</h1>
                 <div className="flex gap-2">
-                    <Link href="/tenant/help" className="text-sm bg-blue-700 hover:bg-blue-800 px-4 py-2 rounded transition">❓ Help</Link>
-                    <button onClick={handleLogout} className="text-sm bg-blue-700 hover:bg-blue-800 px-4 py-2 rounded transition">Logout</button>
+                    <Link href="/tenant/help" className="text-sm bg-teal-800 hover:bg-teal-900 px-4 py-2 rounded transition">❓ Help</Link>
+                    <button onClick={handleLogout} className="text-sm bg-teal-800 hover:bg-teal-900 px-4 py-2 rounded transition">Logout</button>
                 </div>
             </nav>
 

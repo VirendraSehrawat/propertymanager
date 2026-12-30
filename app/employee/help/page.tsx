@@ -5,12 +5,12 @@ import Link from "next/link";
 export default function EmployeeHelpPage() {
     return (
         <div className="min-h-screen bg-gray-100 pb-12">
-            <nav className="bg-orange-600 px-4 py-4 flex justify-between items-center text-white shadow-md sticky top-0 z-10">
+            <nav className="bg-teal-700 px-4 py-4 flex justify-between items-center text-white shadow-md sticky top-0 z-10">
                 <div>
                     <h1 className="text-xl font-bold tracking-tight">Staff Help Center</h1>
-                    <p className="text-xs text-orange-200">Business rules & how to use the Staff Portal</p>
+                    <p className="text-xs text-teal-100">Business rules & how to use the Staff Portal</p>
                 </div>
-                <Link href="/employee" className="text-sm bg-orange-700 hover:bg-orange-800 px-3 py-2 rounded-md font-medium transition shadow-sm">
+                <Link href="/employee" className="text-sm bg-teal-800 hover:bg-teal-900 px-3 py-2 rounded-md font-medium transition shadow-sm">
                     ← Back to Portal
                 </Link>
             </nav>

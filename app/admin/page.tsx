@@ -306,28 +306,30 @@ export default function AdminDashboard() {
         <div className="min-h-screen bg-gray-100 flex flex-col font-sans pb-16">
             {/* Top Navigation */}
             <header className="bg-white border-b border-gray-200 sticky top-0 z-30 shadow-xs">
+                <div className="bg-teal-700 text-white">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex justify-between items-center">
                     <div className="flex items-center gap-3">
                         <span className="text-2xl">🏢</span>
                         <div>
-                            <h1 className="text-base font-black text-gray-900 tracking-tight leading-tight">Property Manager Admin</h1>
-                            <p className="text-[11px] text-gray-400 font-medium">Portfolio & Operational Control Center</p>
+                            <h1 className="text-base font-black text-white tracking-tight leading-tight">Property Manager Admin</h1>
+                            <p className="text-[11px] text-teal-100 font-medium">Portfolio & Operational Control Center</p>
                         </div>
                     </div>
                     <div className="flex items-center gap-3">
-                        <span className="hidden sm:inline-block text-xs bg-purple-100 text-purple-800 font-bold px-2.5 py-1 rounded-full">
+                        <span className="hidden sm:inline-block text-xs bg-teal-800 text-teal-50 font-bold px-2.5 py-1 rounded-full">
                             Admin: {user.email}
                         </span>
-                        <Link href="/employee" className="text-xs bg-blue-50 text-blue-700 hover:bg-blue-100 font-bold px-3 py-1.5 rounded-lg transition">
+                        <Link href="/employee" className="text-xs bg-teal-800 text-white hover:bg-teal-900 font-bold px-3 py-1.5 rounded-lg transition">
                             Switch to Employee Portal →
                         </Link>
                         <button
                             onClick={() => signOut(auth)}
-                            className="text-xs bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold px-3 py-1.5 rounded-lg transition"
+                            className="text-xs bg-teal-800 hover:bg-teal-900 text-white font-bold px-3 py-1.5 rounded-lg transition"
                         >
                             Sign Out
                         </button>
                     </div>
+                </div>
                 </div>
 
                 {/* Subheader: Global Month Selector & Navigation Tabs */}

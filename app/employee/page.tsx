@@ -684,15 +684,15 @@ export default function EmployeeDashboard() {
     return (
         <div className="min-h-screen bg-gray-100 pb-28">
             {/* MOBILE FRIENDLY NAV */}
-            <nav className="bg-orange-600 px-4 py-4 flex justify-between items-center text-white shadow-md sticky top-0 z-10">
+            <nav className="bg-teal-700 px-4 py-4 flex justify-between items-center text-white shadow-md sticky top-0 z-10">
                 <div>
                     <h1 className="text-xl font-bold tracking-tight">Staff Portal</h1>
-                    <p className="text-xs text-orange-200">{user.email}</p>
+                    <p className="text-xs text-teal-100">{user.email}</p>
                 </div>
-                <button onClick={handleLogout} className="text-sm bg-orange-700 hover:bg-orange-800 px-3 py-2 rounded-md font-medium transition shadow-sm">
+                <button onClick={handleLogout} className="text-sm bg-teal-800 hover:bg-teal-900 px-3 py-2 rounded-md font-medium transition shadow-sm">
                     Log Out
                 </button>
-                <Link href="/employee/help" className="text-sm bg-orange-700 hover:bg-orange-800 px-3 py-2 rounded-md font-medium transition shadow-sm">
+                <Link href="/employee/help" className="text-sm bg-teal-800 hover:bg-teal-900 px-3 py-2 rounded-md font-medium transition shadow-sm">
                     ❓ Help
                 </Link>
             </nav>

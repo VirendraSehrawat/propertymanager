@@ -273,9 +273,9 @@ export default function BuildingUnitsPage() {
 
     return (
         <div className="min-h-screen bg-gray-50">
-            <nav className="bg-white shadow-sm px-6 py-4 flex items-center gap-4 border-b border-gray-200">
-                <button onClick={() => router.push("/admin")} className="text-blue-600 hover:underline">&larr; Back</button>
-                <h1 className="text-xl font-bold text-gray-800">{building.name} - Unit Management</h1>
+            <nav className="bg-teal-700 text-white shadow-md px-6 py-4 flex items-center gap-4">
+                <button onClick={() => router.push("/admin")} className="text-teal-100 hover:text-white hover:underline">&larr; Back</button>
+                <h1 className="text-xl font-bold text-white">{building.name} - Unit Management</h1>
             </nav>
 
             <main className="p-6 max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-8">
