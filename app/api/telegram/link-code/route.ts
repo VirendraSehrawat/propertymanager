@@ -2,33 +2,33 @@
  * Generate (or return the existing) Telegram link code for a user.
  *
  *   POST /api/telegram/link-code
- *   body: { email: string }
+ *   Authorization: Bearer <Firebase ID token>
+ *   (the email is taken from the verified token; any request body is ignored)
  *
  * Idempotent — returns the same code until it is consumed by /start.
  *
- * Note: this is a client-facing endpoint. It only allows link-code
- * generation for a user document that already exists (the app creates
- * one on first login), so it can't be used to enumerate strangers.
+ * Only the caller's own email is used. A stub users doc is created only
+ * for staff callers; others get 404 when no doc exists.
  */
 
 import { NextResponse } from "next/server";
 import { collection, getDocs, query, updateDoc, where, doc, addDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import { requireRole, STAFF_ROLES } from "@/lib/apiAuth";
 import { generateLinkCode, getBotUsername } from "@/lib/telegram/recipients";
 
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
-    let body: { email?: string };
-    try {
-        body = (await request.json()) as { email?: string };
-    } catch {
-        return NextResponse.json({ error: "invalid json" }, { status: 400 });
-    }
-    const email = (body.email || "").toLowerCase().trim();
+    // Any signed-in role may link their own Telegram; the email always comes
+    // from the verified token, never from the request body.
+    const auth = await requireRole(request, ["admin", "employee", "tenant"]);
+    if ("response" in auth) return auth.response;
+    const email = (auth.user.email || "").toLowerCase().trim();
     if (!email) {
-        return NextResponse.json({ error: "email required" }, { status: 400 });
+        return NextResponse.json({ error: "token has no email" }, { status: 400 });
     }
+    const isStaff = (STAFF_ROLES as readonly string[]).includes(auth.user.role || "");
 
     const botUsername = getBotUsername();
     if (!botUsername) {
@@ -42,6 +42,9 @@ export async function POST(request: Request) {
         let existingCode: string | undefined;
         let linked = false;
         if (snap.empty) {
+            if (!isStaff) {
+                return NextResponse.json({ error: "user not found" }, { status: 404 });
+            }
             // Create a stub user doc so /start can find it. This mirrors the
             // pattern in AuthContext where a user doc is created on first login.
             const ref = await addDoc(collection(db, "users"), {

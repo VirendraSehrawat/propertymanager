@@ -1,9 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { auth } from "@/lib/firebase";
 
 interface Props {
-    email: string;
+    /** Deprecated: the server uses the email from the verified ID token. */
+    email?: string;
     unitNumber?: string;
 }
 
@@ -12,7 +14,7 @@ interface Props {
  * for free bill + payment notifications. Calls the server-side link-code
  * endpoint and opens the returned `t.me/<bot>?start=<code>` deep-link.
  */
-export function LinkTelegramCard({ email, unitNumber }: Props) {
+export function LinkTelegramCard({ unitNumber }: Props) {
     const [loading, setLoading] = useState(false);
     const [linked, setLinked] = useState<boolean | null>(null);
     const [message, setMessage] = useState<string>("");
@@ -21,10 +23,10 @@ export function LinkTelegramCard({ email, unitNumber }: Props) {
         setLoading(true);
         setMessage("");
         try {
+            const token = await auth.currentUser?.getIdToken();
             const res = await fetch("/api/telegram/link-code", {
                 method: "POST",
-                headers: { "content-type": "application/json" },
-                body: JSON.stringify({ email }),
+                headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) },
             });
             const data = (await res.json()) as {
                 ok: boolean;

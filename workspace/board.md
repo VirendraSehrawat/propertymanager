@@ -12,8 +12,6 @@ Columns: **Backlog → Ready → In progress → Review → Done**. Priority: P0
 
 | ID | Activity | Why (evidence from scan) | Acceptance criteria | Owner | Size |
 |---|---|---|---|---|---|
-| PB-01 | Add auth to the 3 unprotected API routes | `notifications/invoice-created`, `notifications/payment-recorded` and `telegram/link-code` never call `verifyAuthToken`. Anyone can send Telegram messages about any invoice | Each route returns 401 without a valid ID token and 403 for the wrong role; tests for both paths | feature-dev | M |
-| PB-02 | Lock down `telegram/link-code` | Takes any `email` from the body and creates a stub `users` doc when none exists. An outsider can create user docs or get a link code for someone else's email | Email comes from the verified token, not the body; no stub user creation without staff role; test added | feature-dev | S |
 | B1 | Finish rules tests | Self-settle guard and role escalation not yet covered in `__tests__/rules.test.ts` | Tenant cannot set `status:"paid"`, overpay, edit financial fields or change own `role` | qa-tester | M |
 
 ## Backlog: P1
@@ -68,6 +66,8 @@ _Nothing yet._ Move a row here with the branch name and start date.
 | ID | Activity | Branch | Notes |
 |---|---|---|---|
 | C1 | Remove test-account bypasses from Firestore rules | `fix/C1-rules-test-bypass` (2026-12-30) | Removed `admin@test.com`/`employee@test.com` from `isAdmin`, `isEmployee` and `users` create rule (no `test.com` left in rules). Added emulator test (email-only tokens get no access / cannot self-create admin or employee). Typecheck, lint, test:unit, rules tests green. **Needs security review.** Observation: `getRole()` reads `request.auth.token.role` directly, which errors (deny) when the claim is absent, so the users-doc fallback never works; not changed here. |
+| PB-01 | Add auth to the 3 unprotected API routes | `fix/PB-01-02-api-auth` (2026-12-30) | New `lib/apiAuth.ts` `requireRole` (uses `verifyAuthToken`; role from claim, else `users/<uid>.role` via Admin SDK). `invoice-created` / `payment-recorded`: 401 no token, 403 non-staff. `link-code`: 401 / 403 unknown role. Client callers (`lib/notify.ts`, `LinkTelegramCard`) now send the ID token. Tests: `__tests__/apiAuthRoutes.test.ts` (in `test:unit`). Typecheck, lint, test:unit green. |
+| PB-02 | Lock down `telegram/link-code` | `fix/PB-01-02-api-auth` (2026-12-30) | Email comes from the verified token; body ignored. Stub `users` doc only for admin/employee; tenants with no doc get 404. Tests in same file. Note: tenant callers whose `users` doc has no claim/role are 403 (role lookup is by doc id = uid). |
 
 ## Done (recent, from git log)
 

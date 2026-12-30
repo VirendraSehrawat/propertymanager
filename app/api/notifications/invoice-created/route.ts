@@ -19,12 +19,16 @@
 import { NextResponse } from "next/server";
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import { requireRole, STAFF_ROLES } from "@/lib/apiAuth";
 import { sendInvoiceCreated, type InvoiceContext } from "@/lib/telegram/messages";
 import { getAdminChatId, resolveTenantChatIdByEmail } from "@/lib/telegram/recipients";
 
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
+    const auth = await requireRole(request, STAFF_ROLES);
+    if ("response" in auth) return auth.response;
+
     let payload: { invoiceId?: string };
     try {
         payload = (await request.json()) as { invoiceId?: string };

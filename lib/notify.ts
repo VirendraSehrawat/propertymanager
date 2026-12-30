@@ -5,11 +5,18 @@
  * (invoice creation, ledger settle, etc.) that just committed.
  */
 
+import { auth } from "@/lib/firebase";
+
+async function authHeaders(): Promise<Record<string, string>> {
+    const token = await auth.currentUser?.getIdToken();
+    return token ? { "content-type": "application/json", authorization: `Bearer ${token}` } : { "content-type": "application/json" };
+}
+
 export async function notifyInvoiceCreated(invoiceId: string): Promise<void> {
     try {
         await fetch("/api/notifications/invoice-created", {
             method: "POST",
-            headers: { "content-type": "application/json" },
+            headers: await authHeaders(),
             body: JSON.stringify({ invoiceId }),
             keepalive: true,
         });
@@ -31,7 +38,7 @@ export async function notifyPaymentRecorded(payload: PaymentNotify): Promise<voi
     try {
         await fetch("/api/notifications/payment-recorded", {
             method: "POST",
-            headers: { "content-type": "application/json" },
+            headers: await authHeaders(),
             body: JSON.stringify(payload),
             keepalive: true,
         });

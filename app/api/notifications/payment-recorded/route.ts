@@ -18,6 +18,7 @@
 import { NextResponse } from "next/server";
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import { requireRole, STAFF_ROLES } from "@/lib/apiAuth";
 import { sendPaymentReceived, sendPaymentPartial, type PaymentContext } from "@/lib/telegram/messages";
 import { getAdminChatId, resolveTenantChatIdByEmail } from "@/lib/telegram/recipients";
 
@@ -33,6 +34,9 @@ interface Body {
 }
 
 export async function POST(request: Request) {
+    const auth = await requireRole(request, STAFF_ROLES);
+    if ("response" in auth) return auth.response;
+
     let body: Body;
     try {
         body = (await request.json()) as Body;
