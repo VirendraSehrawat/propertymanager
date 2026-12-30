@@ -24,5 +24,8 @@ jobs:
       - name: TypeScript typecheck
         run: npm run typecheck
 
+      - name: Lint
+        run: npm run lint
+
       - name: Pure unit tests (no emulator)
         run: npm run test:unit
