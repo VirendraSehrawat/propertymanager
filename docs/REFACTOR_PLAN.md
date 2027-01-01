@@ -45,7 +45,7 @@ work. Each section lists concrete follow-ups in priority order.
 
 ### Still pending
 
-- [ ] Add integration test for the lump-sum flow through the Daily Ledger
+- [x] Add integration test for the lump-sum flow through the Daily Ledger (`__tests__/lumpsumLedger.test.ts`)
       inflow (once we teach that flow to iterate — currently manual per
       MANAGER_ACTIONS Section 6).
 

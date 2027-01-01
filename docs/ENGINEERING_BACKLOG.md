@@ -65,7 +65,7 @@ Strong on pure allocation math; thin on API routes, rules, and UI flows.
 | ID | Title | Type | Priority | Size | Status |
 |----|-------|------|----------|------|--------|
 | B1 | Add Firestore **security-rules tests** (`@firebase/rules-unit-testing`) covering tenant self-settle guard, soft-delete tamper, role escalation | 🧪🔒 | P0 | L | 🟡 Partial — `__tests__/rules.test.ts` covers financial soft-delete/provenance (C5); tenant self-settle + role escalation still to add |
-| B2 | Integration test: lump-sum inflow through Daily Ledger iterating multiple invoices (noted pending in REFACTOR_PLAN §1) | 🧪 | P1 | M | ⏳ Open |
+| B2 | Integration test: lump-sum inflow through Daily Ledger iterating multiple invoices (noted pending in REFACTOR_PLAN §1) | 🧪 | P1 | M | 🔍 Review (`__tests__/lumpsumLedger.test.ts`) |
 | B3 | Unit tests for API routes (`/api/notifications/*`, `/api/telegram/*`, `/api/uploads/cloudinary`) incl. auth & error paths | 🧪 | P1 | M | ⏳ Open |
 | B4 | Add coverage reporting (`vitest --coverage`) with a threshold gate in CI | 🧪⚙️ | P2 | S | ⏳ Open |
 | B5 | Component tests for `CollectionsTab` settle flow & carry-forward preview (React Testing Library) | 🧪 | P2 | M | ✅ Done |
